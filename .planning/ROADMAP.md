@@ -16,7 +16,10 @@
 2. User can navigate to a URL in either headless or headful mode using the Camoufox engine.
 3. Browser fingerprints pass basic "stealth" checks with consistent User-Agent and TLS profiles.
 4. Session-level proxy support is functional and verified via external IP check.
-**Plans**: TBD
+**Plans**: 3 plans
+- [ ] 01-01-PLAN.md — Environment initialization and scaffolding (Wave 0)
+- [ ] 01-02-PLAN.md — Session management and proxy persistence (Wave 1)
+- [ ] 01-03-PLAN.md — Stealth navigation engine and CLI integration (Wave 2)
 
 ### Phase 2: Agent Interaction
 **Goal**: Enable AI agents to "see" the page via Accessibility Trees and interact with it using stable shorthand references.
@@ -43,6 +46,6 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation & Stealth | 0/1 | Not started | - |
+| 1. Foundation & Stealth | 0/3 | Not started | - |
 | 2. Agent Interaction | 0/1 | Not started | - |
 | 3. Automation & Hardening | 0/1 | Not started | - |
