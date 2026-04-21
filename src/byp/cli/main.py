@@ -51,11 +51,14 @@ def navigate(
         with Status(f"[bold blue]Navigating to {url}...[/bold blue]", console=console):
             try:
                 driver.navigate(url)
-                title = driver.page.title()
-                final_url = driver.page.url
-                console.print(f"[green]✓ Navigated to {url}[/green]")
-                console.print(f"Title: [bold]{title}[/bold]")
-                console.print(f"Final URL: {final_url}")
+                if driver.page:
+                    title = driver.page.title()
+                    final_url = driver.page.url
+                    console.print(f"[green]✓ Navigated to {url}[/green]")
+                    console.print(f"Title: [bold]{title}[/bold]")
+                    console.print(f"Final URL: {final_url}")
+                else:
+                    console.print("[red]Navigation succeeded but page was lost[/red]")
             except Exception as e:
                 console.print(f"[red]Navigation failed: {e}[/red]")
                 raise typer.Exit(code=1)

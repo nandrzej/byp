@@ -1,6 +1,5 @@
 import logging
-from typing import Optional
-from pathlib import Path
+from typing import Optional, Any
 
 from camoufox.sync_api import Camoufox
 from playwright.sync_api import Page, BrowserContext
@@ -39,8 +38,13 @@ class BrowserDriver:
         )
         
         # Start the context
-        self.context = self.browser.__enter__()
-        self.page = self.context.new_page()
+        # When persistent_context=True, Camoufox.__enter__ returns a BrowserContext
+        result = self.browser.__enter__()
+        if isinstance(result, BrowserContext):
+            self.context = result
+            self.page = self.context.new_page()
+        else:
+            raise RuntimeError("Failed to initialize persistent browser context")
 
     def navigate(self, url: str) -> None:
         """Navigates to the specified URL and waits for DOM content to load."""
@@ -67,8 +71,8 @@ class BrowserDriver:
             self.context = None
             self.page = None
 
-    def __enter__(self):
+    def __enter__(self) -> "BrowserDriver":
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
         self.close()
