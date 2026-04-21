@@ -172,16 +172,20 @@ class BrowserDriver:
         # 5. Execute action
         logger.info(f"Executing '{action}' on {ref} ({node['role']} '{node['name']}') in frame '{frame_id}'")
         
+        # Determine if we have extra arguments (e.g., text for fill/type)
+        # Using a safer approach for argument access
+        action_arg = args[0] if len(args) > 0 else ""
+
         if action == "click":
             locator.click()
         elif action == "fill":
-            locator.fill(args[0] if args else "")
+            locator.fill(str(action_arg))
         elif action == "type":
-            locator.type(args[0] if args else "")
+            locator.type(str(action_arg))
         elif action == "hover":
             locator.hover()
         elif action == "press":
-            locator.press(args[0] if args else "")
+            locator.press(str(action_arg))
         else:
             raise ValueError(f"Unsupported action: '{action}'")
 

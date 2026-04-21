@@ -13,10 +13,12 @@ app = typer.Typer(
 )
 console = Console()
 
+
 def version_callback(value: bool):
     if value:
         console.print(f"byp version: [green]{__version__}[/green]")
         raise typer.Exit()
+
 
 @app.callback()
 def main(
@@ -26,14 +28,78 @@ def main(
 ):
     pass
 
+
 @app.command()
 def version():
     """Show the version and exit."""
     console.print(f"byp version: [green]{__version__}[/green]")
 
+
+def _get_last_url(session_name: str) -> Optional[str]:
+    """Read the last navigated URL from session metadata."""
+    from byp.session.manager import SessionManager
+    sess = SessionManager(session_name)
+    meta_file = sess.get_path() / "last_url.txt"
+    if meta_file.exists():
+        return meta_file.read_text().strip() or None
+    return None
+
+
+def _save_last_url(session_name: str, url: str) -> None:
+    """Persist the last navigated URL to session metadata."""
+    from byp.session.manager import SessionManager
+    sess = SessionManager(session_name)
+    meta_file = sess.get_path() / "last_url.txt"
+    meta_file.write_text(url)
+
+
+@app.command()
+def navigate(
+    url: str = typer.Argument(..., help="Target URL to navigate to"),
+    session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
+    headless: bool = typer.Option(True, "--headless/--headful", help="Run browser in headless mode"),
+    proxy: Optional[str] = typer.Option(None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"),
+    json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
+):
+    """Navigate to a URL using the stealth engine."""
+    from byp.engine.driver import BrowserDriver
+    from rich.status import Status
+
+    try:
+        driver = BrowserDriver(session_name=session, proxy_url=proxy)
+        driver.launch(headless=headless)
+        with driver:
+            driver.navigate(url)
+            _save_last_url(session, url)
+            if driver.page:
+                title = driver.page.title()
+                final_url = driver.page.url
+                if json_mode:
+                    console.print(json.dumps({"status": "success", "url": final_url, "title": title}))
+                else:
+                    console.print(f"[green]✓ Navigated to {url}[/green]")
+                    console.print(f"Title: [bold]{title}[/bold]")
+                    console.print(f"Final URL: {final_url}")
+            else:
+                if json_mode:
+                    console.print(json.dumps({"status": "error", "message": "Navigation succeeded but page was lost"}))
+                else:
+                    console.print("[red]Navigation succeeded but page was lost[/red]")
+                raise typer.Exit(code=1)
+    except typer.Exit:
+        raise
+    except Exception as e:
+        if json_mode:
+            console.print(json.dumps({"status": "error", "message": str(e)}))
+        else:
+            console.print(f"[red]Navigation failed: {e}[/red]")
+        raise typer.Exit(code=1)
+
+
 @app.command()
 def snapshot(
     session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
+    url: Optional[str] = typer.Option(None, "--url", "-u", help="URL to navigate to before snapshotting"),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ):
     """Capture the accessibility tree of the current page."""
@@ -42,11 +108,17 @@ def snapshot(
 
     try:
         driver = BrowserDriver(session_name=session)
-        driver.launch(headless=True) # Always headless for snapshots if not already running
+        driver.launch(headless=True)
         with driver:
+            # Re-navigate to last URL if available, or use --url
+            target_url = url or _get_last_url(session)
+            if target_url:
+                driver.navigate(target_url)
             result = driver.get_snapshot()
             if json_mode:
-                console.print(orjson.dumps(result).decode())
+                # Use sys.stdout.write to bypass Rich console markup
+                import sys
+                sys.stdout.write(orjson.dumps(result).decode() + "\n")
             else:
                 console.print(orjson.dumps(result, option=orjson.OPT_INDENT_2).decode())
     except Exception as e:
@@ -56,9 +128,11 @@ def snapshot(
             console.print(f"[red]Error: {e}[/red]")
         raise typer.Exit(code=1)
 
+
 @app.command()
 def screenshot(
     session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
+    url: Optional[str] = typer.Option(None, "--url", "-u", help="URL to navigate to before screenshotting"),
     path: Optional[Path] = typer.Option(None, "--path", "-p", help="Path to save the screenshot"),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ):
@@ -69,8 +143,11 @@ def screenshot(
         driver = BrowserDriver(session_name=session)
         driver.launch(headless=True)
         with driver:
+            target_url = url or _get_last_url(session)
+            if target_url:
+                driver.navigate(target_url)
             image_bytes = driver.get_screenshot(path=path)
-            
+
             if path:
                 if json_mode:
                     console.print(json.dumps({"status": "success", "path": str(path)}))
@@ -89,6 +166,7 @@ def screenshot(
             console.print(f"[red]Error: {e}[/red]")
         raise typer.Exit(code=1)
 
+
 @app.command()
 def click(
     ref: str = typer.Argument(..., help="Element reference (e.g., @e1)"),
@@ -98,6 +176,7 @@ def click(
     """Click on an element."""
     _execute_interaction(ref, "click", session, json_mode)
 
+
 @app.command()
 def type(
     ref: str = typer.Argument(..., help="Element reference (e.g., @e1)"),
@@ -106,7 +185,8 @@ def type(
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ):
     """Type text into an element."""
-    _execute_interaction(ref, "type", session, json_mode, text)
+    _execute_interaction(ref, "type", session, json_mode, text_arg=text)
+
 
 @app.command()
 def fill(
@@ -116,15 +196,24 @@ def fill(
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ):
     """Fill an element with text."""
-    _execute_interaction(ref, "fill", session, json_mode, text)
+    _execute_interaction(ref, "fill", session, json_mode, text_arg=text)
 
-def _execute_interaction(ref: str, action: str, session: str, json_mode: bool, *args):
+
+def _execute_interaction(ref: str, action: str, session: str, json_mode: bool, text_arg: Optional[str] = None):
     from byp.engine.driver import BrowserDriver
+
     try:
         driver = BrowserDriver(session_name=session)
         driver.launch(headless=True)
         with driver:
-            driver.execute_action(ref, action, *args)
+            # Re-navigate to last URL so the page context is available
+            target_url = _get_last_url(session)
+            if target_url:
+                driver.navigate(target_url)
+            if text_arg is not None:
+                driver.execute_action(ref, action, text_arg)
+            else:
+                driver.execute_action(ref, action)
             if json_mode:
                 console.print(json.dumps({"status": "success"}))
             else:
@@ -136,40 +225,6 @@ def _execute_interaction(ref: str, action: str, session: str, json_mode: bool, *
             console.print(f"[red]Error: {e}[/red]")
         raise typer.Exit(code=1)
 
-@app.command()
-def navigate(
-    url: str = typer.Argument(..., help="Target URL to navigate to"),
-    session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
-    headless: bool = typer.Option(True, "--headless/--headful", help="Run browser in headless mode"),
-    proxy: Optional[str] = typer.Option(None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"),
-):
-    """Navigate to a URL using the stealth engine."""
-    from byp.engine.driver import BrowserDriver
-    from rich.status import Status
-
-    with Status(f"[bold green]Launching stealth engine (session: {session})...[/bold green]", console=console):
-        try:
-            driver = BrowserDriver(session_name=session, proxy_url=proxy)
-            driver.launch(headless=headless)
-        except Exception as e:
-            console.print(f"[red]Failed to launch engine: {e}[/red]")
-            raise typer.Exit(code=1)
-
-    with driver:
-        with Status(f"[bold blue]Navigating to {url}...[/bold blue]", console=console):
-            try:
-                driver.navigate(url)
-                if driver.page:
-                    title = driver.page.title()
-                    final_url = driver.page.url
-                    console.print(f"[green]✓ Navigated to {url}[/green]")
-                    console.print(f"Title: [bold]{title}[/bold]")
-                    console.print(f"Final URL: {final_url}")
-                else:
-                    console.print("[red]Navigation succeeded but page was lost[/red]")
-            except Exception as e:
-                console.print(f"[red]Navigation failed: {e}[/red]")
-                raise typer.Exit(code=1)
 
 if __name__ == "__main__":
     app()
