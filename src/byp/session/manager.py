@@ -1,0 +1,46 @@
+import re
+import os
+from pathlib import Path
+from platformdirs import PlatformDirs
+
+class SessionManager:
+    """Manages session persistence directories using XDG standards."""
+    
+    BASE_APP_NAME = "byp"
+    BASE_APP_AUTHOR = "byp-project"
+    
+    def __init__(self, name: str):
+        self._validate_name(name)
+        self.name = name
+        self.dirs = PlatformDirs(self.BASE_APP_NAME, self.BASE_APP_AUTHOR)
+        self.base_path = self.dirs.user_data_path / "sessions"
+
+    def _validate_name(self, name: str) -> None:
+        """Ensures session name is alphanumeric with dashes only."""
+        if not re.match(r"^[a-zA-Z0-9-]+$", name):
+            raise ValueError(f"Invalid session name: '{name}'. Must be alphanumeric or dashes.")
+
+    def get_path(self) -> Path:
+        """Returns the session directory path, creating it with 0700 permissions if needed."""
+        session_path = self.base_path / self.name
+        
+        if not session_path.exists():
+            # Create parents with default permissions, but session dir with 0700
+            session_path.parent.mkdir(parents=True, exist_ok=True)
+            session_path.mkdir(mode=0o700)
+        else:
+            # Enforce permissions even if it exists (Rule 2 - Security)
+            os.chmod(session_path, 0o700)
+            
+        return session_path
+
+    @classmethod
+    def list_sessions(cls) -> list[str]:
+        """Lists all existing session names."""
+        dirs = PlatformDirs(cls.BASE_APP_NAME, cls.BASE_APP_AUTHOR)
+        base_path = dirs.user_data_path / "sessions"
+        
+        if not base_path.exists():
+            return []
+            
+        return [d.name for d in base_path.iterdir() if d.is_dir()]
