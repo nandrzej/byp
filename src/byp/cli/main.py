@@ -1,5 +1,8 @@
 import typer
+import json
+import base64
 from typing import Optional
+from pathlib import Path
 from rich.console import Console
 from byp import __version__
 
@@ -27,6 +30,111 @@ def main(
 def version():
     """Show the version and exit."""
     console.print(f"byp version: [green]{__version__}[/green]")
+
+@app.command()
+def snapshot(
+    session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
+    json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
+):
+    """Capture the accessibility tree of the current page."""
+    from byp.engine.driver import BrowserDriver
+    import orjson
+
+    try:
+        driver = BrowserDriver(session_name=session)
+        driver.launch(headless=True) # Always headless for snapshots if not already running
+        with driver:
+            result = driver.get_snapshot()
+            if json_mode:
+                console.print(orjson.dumps(result).decode())
+            else:
+                console.print(orjson.dumps(result, option=orjson.OPT_INDENT_2).decode())
+    except Exception as e:
+        if json_mode:
+            console.print(json.dumps({"status": "error", "message": str(e)}))
+        else:
+            console.print(f"[red]Error: {e}[/red]")
+        raise typer.Exit(code=1)
+
+@app.command()
+def screenshot(
+    session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
+    path: Optional[Path] = typer.Option(None, "--path", "-p", help="Path to save the screenshot"),
+    json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
+):
+    """Capture a screenshot of the current page."""
+    from byp.engine.driver import BrowserDriver
+
+    try:
+        driver = BrowserDriver(session_name=session)
+        driver.launch(headless=True)
+        with driver:
+            image_bytes = driver.get_screenshot(path=path)
+            
+            if path:
+                if json_mode:
+                    console.print(json.dumps({"status": "success", "path": str(path)}))
+                else:
+                    console.print(f"[green]✓ Screenshot saved to {path}[/green]")
+            else:
+                b64_data = base64.b64encode(image_bytes).decode()
+                if json_mode:
+                    console.print(json.dumps({"screenshot": b64_data}))
+                else:
+                    console.print(b64_data)
+    except Exception as e:
+        if json_mode:
+            console.print(json.dumps({"status": "error", "message": str(e)}))
+        else:
+            console.print(f"[red]Error: {e}[/red]")
+        raise typer.Exit(code=1)
+
+@app.command()
+def click(
+    ref: str = typer.Argument(..., help="Element reference (e.g., @e1)"),
+    session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
+    json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
+):
+    """Click on an element."""
+    _execute_interaction(ref, "click", session, json_mode)
+
+@app.command()
+def type(
+    ref: str = typer.Argument(..., help="Element reference (e.g., @e1)"),
+    text: str = typer.Argument(..., help="Text to type"),
+    session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
+    json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
+):
+    """Type text into an element."""
+    _execute_interaction(ref, "type", session, json_mode, text)
+
+@app.command()
+def fill(
+    ref: str = typer.Argument(..., help="Element reference (e.g., @e1)"),
+    text: str = typer.Argument(..., help="Text to fill"),
+    session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
+    json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
+):
+    """Fill an element with text."""
+    _execute_interaction(ref, "fill", session, json_mode, text)
+
+def _execute_interaction(ref: str, action: str, session: str, json_mode: bool, *args):
+    from byp.engine.driver import BrowserDriver
+    try:
+        driver = BrowserDriver(session_name=session)
+        driver.launch(headless=True)
+        with driver:
+            driver.execute_action(ref, action, *args)
+            if json_mode:
+                console.print(json.dumps({"status": "success"}))
+            else:
+                console.print("[green]✓ Action successful[/green]")
+    except Exception as e:
+        if json_mode:
+            console.print(json.dumps({"status": "error", "message": str(e)}))
+        else:
+            console.print(f"[red]Error: {e}[/red]")
+        raise typer.Exit(code=1)
 
 @app.command()
 def navigate(
