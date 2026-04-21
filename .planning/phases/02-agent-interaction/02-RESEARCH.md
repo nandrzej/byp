@@ -97,7 +97,7 @@ The following diagram shows the data flow for the snapshot-interact loop:
 
 ### Recommended Project Structure
 ```
-src/byp/
+src/byp//
 ├── cli/
 │   └── main.py          # New subcommands (click, type, fill, snapshot, screenshot)
 ├── engine/
@@ -184,8 +184,9 @@ def parse_tree(yml_str):
 
 ## Open Questions
 
-1. **How to handle Iframes?** `agent-browser` (JS) handles Iframes natively via CDP. `aria_snapshot` might not pierce iframes automatically. 
-   - *Recommendation:* Research if `locator("iframe").aria_snapshot()` works or if we need to recurse frames manually.
+1. **How to handle Iframes?** (RESOLVED)
+   - `aria_snapshot()` does NOT pierce Iframes automatically. 
+   - *Resolution:* Manual recursion over `page.frames` is required. The `AriaTreeProcessor` should handle a list of snapshots (one per frame) or we must explicitly call `frame.locator("html").aria_snapshot()` and stitch the results together. Given the "Vercel-style" tree requirement, we will implement frame-by-frame snapshotting and nest them as children of the `iframe` role node.
 
 ## Environment Availability
 
