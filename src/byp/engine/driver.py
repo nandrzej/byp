@@ -1,4 +1,6 @@
 import logging
+import orjson
+from pathlib import Path
 from typing import Optional, Any
 
 from camoufox.sync_api import Camoufox
@@ -7,6 +9,7 @@ from playwright.sync_api import Page, BrowserContext
 from byp.session.manager import SessionManager
 from byp.session.proxy import parse_proxy_url
 from byp.engine.patcher import EnginePatcher
+from byp.engine.tree import AriaTreeProcessor
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +65,132 @@ class BrowserDriver:
         except Exception as e:
             logger.error(f"Navigation failed: {e}")
             raise
+
+    def get_snapshot(self) -> dict[str, Any]:
+        """Captures accessibility tree for main frame and all iframes."""
+        if not self.page:
+            raise RuntimeError("Browser not launched. Call launch() first.")
+
+        logger.debug("Capturing accessibility snapshot")
+        
+        main_snapshot = self.page.locator("html").aria_snapshot()
+        
+        frames_snapshots = {}
+        # Iterate over all frames and find their DOM index for positional mapping
+        for frame in self.page.frames:
+            if frame == self.page.main_frame:
+                continue
+            
+            try:
+                # Find the index of this frame's element in the list of all iframes
+                iframe_elem = frame.frame_element()
+                idx = self.page.evaluate("""(elem) => {
+                    const iframes = Array.from(document.querySelectorAll('iframe'));
+                    return iframes.indexOf(elem);
+                }""", iframe_elem)
+                
+                if idx != -1:
+                    snap = frame.locator("html").aria_snapshot()
+                    logger.debug(f"Captured snapshot for iframe_{idx} (name={frame.name})")
+                    # Store by index (DOM order)
+                    frames_snapshots[f"iframe_{idx}"] = snap
+                    # Also store by name if available
+                    if frame.name:
+                        frames_snapshots[frame.name] = snap
+            except Exception as e:
+                logger.debug(f"Failed to capture snapshot for frame {frame.name}: {e}")
+
+        processor = AriaTreeProcessor()
+        result = processor.process(main_snapshot, frames=frames_snapshots)
+        
+        # Save to last_snapshot.json in session directory
+        session_path = self.session_manager.get_path()
+        snapshot_file = session_path / "last_snapshot.json"
+        
+        with open(snapshot_file, "wb") as f:
+            f.write(orjson.dumps(result, option=orjson.OPT_INDENT_2))
+            
+        return result
+
+    def get_screenshot(self, path: Optional[Path] = None) -> bytes:
+        """Captures a screenshot of the current page."""
+        if not self.page:
+            raise RuntimeError("Browser not launched. Call launch() first.")
+            
+        screenshot_bytes = self.page.screenshot()
+        if path:
+            path.write_bytes(screenshot_bytes)
+            
+        return screenshot_bytes
+
+    def execute_action(self, ref: str, action: str, *args: Any) -> None:
+        """Executes an action on an element referenced by @eN."""
+        if not self.page:
+            raise RuntimeError("Browser not launched. Call launch() first.")
+
+        # 1. Load last_snapshot.json
+        session_path = self.session_manager.get_path()
+        snapshot_file = session_path / "last_snapshot.json"
+        if not snapshot_file.exists():
+            raise RuntimeError("No snapshot found. Call get_snapshot() first.")
+
+        with open(snapshot_file, "rb") as f:
+            snapshot = orjson.loads(f.read())
+
+        # 2. Look up ref
+        mappings = snapshot.get("mappings", {})
+        if ref not in mappings:
+            raise ValueError(f"Invalid reference: '{ref}'. Not found in last snapshot.")
+
+        node = mappings[ref]
+        frame_id = node.get("frame_id", "main")
+        
+        # 3. Resolve frame
+        if frame_id == "main":
+            target = self.page
+        else:
+            # Try to find frame by name
+            target = self.page.frame(name=frame_id)
+            if not target:
+                # Try to find frame by positional ID: iframe_N
+                if frame_id.startswith("iframe_"):
+                    try:
+                        idx = int(frame_id.split("_")[1])
+                        iframes = self.page.locator("iframe").all()
+                        if 0 <= idx < len(iframes):
+                            target = iframes[idx].content_frame
+                    except (ValueError, IndexError):
+                        pass
+                
+            if not target:
+                raise RuntimeError(f"Could not resolve frame: '{frame_id}'")
+
+        # 4. Construct locator
+        # We use get_by_role(role, name=name).nth(index)
+        locator = target.get_by_role(node["role"], name=node["name"]).nth(node["index"])
+
+        # 5. Execute action
+        logger.info(f"Executing '{action}' on {ref} ({node['role']} '{node['name']}') in frame '{frame_id}'")
+        
+        if action == "click":
+            locator.click()
+        elif action == "fill":
+            locator.fill(args[0] if args else "")
+        elif action == "type":
+            locator.type(args[0] if args else "")
+        elif action == "hover":
+            locator.hover()
+        elif action == "press":
+            locator.press(args[0] if args else "")
+        else:
+            raise ValueError(f"Unsupported action: '{action}'")
+
+        # 6. Post-action wait
+        try:
+            self.page.wait_for_load_state("domcontentloaded", timeout=5000)
+        except Exception:
+            # Ignore timeout if page didn't navigate
+            pass
 
     def close(self) -> None:
         """Closes the browser and context."""
