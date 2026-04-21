@@ -67,3 +67,45 @@ def test_interactive_roles():
     
     assert result["mappings"]["@e1"]["role"] == "button"
     assert result["mappings"]["@e2"]["role"] == "textbox"
+
+def test_iframe_stitching():
+    processor = AriaTreeProcessor()
+    main_snapshot = """
+- main "Root":
+  - iframe "login-frame"
+  - button "Cancel"
+"""
+    frame_snapshot = """
+- button "Login"
+- textbox "Username"
+"""
+    frames = {"login-frame": frame_snapshot}
+    result = processor.process(main_snapshot, frames=frames)
+    
+    # Check tree structure
+    main_node = result["tree"][0]
+    iframe_node = main_node["children"][0]
+    assert iframe_node["role"] == "iframe"
+    assert len(iframe_node["children"]) == 2
+    assert iframe_node["children"][0]["role"] == "button"
+    assert iframe_node["children"][0]["name"] == "Login"
+    
+    # Check sequential references
+    # Depth-first: Root -> iframe -> button(Login) -> textbox(Username) -> button(Cancel)
+    assert iframe_node["children"][0]["ref"] == "@e1"
+    assert iframe_node["children"][1]["ref"] == "@e2"
+    assert main_node["children"][1]["ref"] == "@e3"
+    
+    # Check mappings and frame_id
+    assert result["mappings"]["@e1"] == {
+        "role": "button",
+        "name": "Login",
+        "index": 0,
+        "frame_id": "login-frame"
+    }
+    assert result["mappings"]["@e3"] == {
+        "role": "button",
+        "name": "Cancel",
+        "index": 0,
+        "frame_id": "main"
+    }

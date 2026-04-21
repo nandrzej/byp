@@ -27,13 +27,6 @@ class AriaTreeProcessor:
         if raw_data is None:
             return {"tree": [], "mappings": {}}
 
-        # If it's a single dict (like when it's just one root node), wrap it in a list
-        if isinstance(raw_data, dict) and not isinstance(raw_data, list):
-            # This is tricky because a list in YAML starts with '-'
-            # - button "Login" is parsed as a list of one string by yaml.safe_load?
-            # NO, - button "Login" is a list: ["button \"Login\""]
-            pass
-        
         # Reset counters
         self.ref_counter = 1
         self.mappings = {}
@@ -56,26 +49,8 @@ class AriaTreeProcessor:
             if not parsed_node:
                 continue
 
-            # Assign children first if they exist (depth-first traversal order requires visiting kids if they are in the node)
-            if "raw_children" in parsed_node:
-                parsed_node["children"] = self._walk(parsed_node.pop("raw_children"), frame_id, frames)
-            
             role = parsed_node["role"]
             name = parsed_node["name"]
-            
-            # Stitch iframes (done BEFORE children because frame IS children)
-            if role == "iframe":
-                frame_name = name
-                if frame_name in frames:
-                    frame_yaml = frames[frame_name]
-                    frame_data = yaml.safe_load(frame_yaml)
-                    if not isinstance(frame_data, list):
-                        frame_data = [frame_data]
-                    
-                    if frame_name not in self.role_name_counters:
-                        self.role_name_counters[frame_name] = Counter()
-                    
-                    parsed_node["children"] = self._walk(frame_data, frame_name, frames)
 
             # Assign ref if interactive
             if role in INTERACTIVE_ROLES:
@@ -95,12 +70,29 @@ class AriaTreeProcessor:
                     "frame_id": frame_id
                 }
 
+            # Depth-first: process children (nested in YAML)
+            if "raw_children" in parsed_node:
+                parsed_node["children"] = self._walk(parsed_node.pop("raw_children"), frame_id, frames)
+            
+            # Stitch iframes (also acts like children)
+            if role == "iframe":
+                frame_name = name
+                if frame_name in frames:
+                    frame_yaml = frames[frame_name]
+                    frame_data = yaml.safe_load(frame_yaml)
+                    if not isinstance(frame_data, list):
+                        frame_data = [frame_data]
+                    
+                    if frame_name not in self.role_name_counters:
+                        self.role_name_counters[frame_name] = Counter()
+                    
+                    parsed_node["children"] = self._walk(frame_data, frame_name, frames)
+
             result.append(parsed_node)
         return result
 
     def _parse_node(self, node: Any) -> Optional[dict[str, Any]]:
         if isinstance(node, str):
-            # Try to split as "role \"name\""
             role, name = self._split_key(node)
             return {"role": role, "name": name}
         
@@ -111,7 +103,6 @@ class AriaTreeProcessor:
                 if isinstance(value, list):
                     res["raw_children"] = value
                 elif value is not None:
-                    # Single child? Wrap in list
                     res["raw_children"] = [value]
                 return res
         
@@ -120,7 +111,6 @@ class AriaTreeProcessor:
     def _split_key(self, key: str) -> tuple[str, str]:
         """Splits 'role \"name\"' into (role, name)."""
         key = key.strip()
-        # Handle cases where it's just 'role' without "name"
         if ' "' in key:
             parts = key.split(' "', 1)
             role = parts[0].strip()
