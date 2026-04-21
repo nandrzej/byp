@@ -1,0 +1,71 @@
+import logging
+from typing import Optional
+from pathlib import Path
+
+from camoufox.sync_api import Camoufox
+from playwright.sync_api import Page, BrowserContext
+
+from byp.session.manager import SessionManager
+from byp.session.proxy import parse_proxy_url
+
+logger = logging.getLogger(__name__)
+
+class BrowserDriver:
+    """Orchestrates Camoufox browser instances with persistent sessions."""
+    
+    def __init__(self, session_name: str, proxy_url: Optional[str] = None):
+        self.session_manager = SessionManager(session_name)
+        self.proxy_config = parse_proxy_url(proxy_url) if proxy_url else None
+        self.browser: Optional[Camoufox] = None
+        self.context: Optional[BrowserContext] = None
+        self.page: Optional[Page] = None
+        self.headless: bool = True
+
+    def launch(self, headless: bool = True) -> None:
+        """Launches the browser with a persistent context."""
+        self.headless = headless
+        session_path = self.session_manager.get_path()
+        
+        logger.info(f"Launching Camoufox (session={self.session_manager.name}, headless={headless})")
+        
+        # We use Camoufox as a context manager internally if we want it to manage lifecycle,
+        # but here we want to hold it. Camoufox class in sync_api can be used as a context manager.
+        # Since we want to keep it open, we'll enter the context.
+        
+        self.browser = Camoufox(
+            persistent_context=True,
+            user_data_dir=str(session_path),
+            headless=headless,
+            proxy=self.proxy_config,
+            geoip=True if self.proxy_config else False,
+        )
+        
+        # Start the context
+        self.context = self.browser.__enter__()
+        self.page = self.context.new_page()
+
+    def navigate(self, url: str) -> None:
+        """Navigates to the specified URL and waits for DOM content to load."""
+        if not self.page:
+            raise RuntimeError("Browser not launched. Call launch() first.")
+            
+        logger.info(f"Navigating to {url}")
+        try:
+            self.page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        except Exception as e:
+            logger.error(f"Navigation failed: {e}")
+            raise
+
+    def close(self) -> None:
+        """Closes the browser and context."""
+        if self.browser:
+            self.browser.__exit__(None, None, None)
+            self.browser = None
+            self.context = None
+            self.page = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.close()
