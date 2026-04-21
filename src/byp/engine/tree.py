@@ -31,6 +31,7 @@ class AriaTreeProcessor:
         self.ref_counter = 1
         self.mappings = {}
         self.role_name_counters = {"main": Counter()}
+        self.iframe_counters: dict[str, int] = Counter()
         
         if not isinstance(raw_data, list):
             raw_data = [raw_data]
@@ -76,17 +77,33 @@ class AriaTreeProcessor:
             
             # Stitch iframes (also acts like children)
             if role == "iframe":
-                frame_name = name
-                if frame_name in frames:
-                    frame_yaml = frames[frame_name]
+                # Strategy: 
+                # 1. Try by name if name is provided in snapshot
+                # 2. Try by index in current frame: "iframe_N" where N is encounter index
+                
+                target_frame_id = None
+                if name and name in frames:
+                    target_frame_id = name
+                else:
+                    # Positional lookup: iframe_0, iframe_1, etc.
+                    idx = self.iframe_counters[frame_id]
+                    self.iframe_counters[frame_id] += 1
+                    
+                    pos_name = f"iframe_{idx}"
+                    if pos_name in frames:
+                        target_frame_id = pos_name
+                
+                if target_frame_id:
+                    frame_yaml = frames[target_frame_id]
                     frame_data = yaml.safe_load(frame_yaml)
-                    if not isinstance(frame_data, list):
-                        frame_data = [frame_data]
-                    
-                    if frame_name not in self.role_name_counters:
-                        self.role_name_counters[frame_name] = Counter()
-                    
-                    parsed_node["children"] = self._walk(frame_data, frame_name, frames)
+                    if frame_data:
+                        if not isinstance(frame_data, list):
+                            frame_data = [frame_data]
+                        
+                        if target_frame_id not in self.role_name_counters:
+                            self.role_name_counters[target_frame_id] = Counter()
+                        
+                        parsed_node["children"] = self._walk(frame_data, target_frame_id, frames)
 
             result.append(parsed_node)
         return result
