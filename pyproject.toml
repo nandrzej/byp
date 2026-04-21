@@ -1,14 +1,25 @@
 [project]
 name = "byp"
 version = "0.1.0"
-description = "Add your description here"
+description = "Stability and stealth for browser automation"
 readme = "README.md"
-requires-python = ">=3.14"
-dependencies = []
+requires-python = ">=3.13"
+dependencies = [
+    "camoufox>=0.4.11",
+    "platformdirs>=4.9.6",
+    "rich>=15.0.0",
+    "typer>=0.24.1",
+]
 
 [dependency-groups]
 dev = [
-    "mypy>=1.20.1",
-    "pytest>=9.0.3",
-    "ruff>=0.15.11",
+    "mypy>=1.15.0",
+    "pytest>=8.3.4",
+    "pytest-asyncio>=0.25.3",
+    "ruff>=0.9.6",
 ]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["src"]
+testpaths = ["tests"]
