@@ -7,19 +7,21 @@ from playwright.sync_api import Page, BrowserContext
 
 from byp.session.manager import SessionManager
 from byp.session.proxy import parse_proxy_url
+from byp.engine.patcher import EnginePatcher
 
 logger = logging.getLogger(__name__)
 
 class BrowserDriver:
     """Orchestrates Camoufox browser instances with persistent sessions."""
     
-    def __init__(self, session_name: str, proxy_url: Optional[str] = None):
+    def __init__(self, session_name: str, proxy_url: Optional[str] = None, warn_inconsistent: bool = True):
         self.session_manager = SessionManager(session_name)
         self.proxy_config = parse_proxy_url(proxy_url) if proxy_url else None
         self.browser: Optional[Camoufox] = None
         self.context: Optional[BrowserContext] = None
         self.page: Optional[Page] = None
         self.headless: bool = True
+        self.warn_inconsistent = warn_inconsistent
 
     def launch(self, headless: bool = True) -> None:
         """Launches the browser with a persistent context."""
@@ -27,10 +29,6 @@ class BrowserDriver:
         session_path = self.session_manager.get_path()
         
         logger.info(f"Launching Camoufox (session={self.session_manager.name}, headless={headless})")
-        
-        # We use Camoufox as a context manager internally if we want it to manage lifecycle,
-        # but here we want to hold it. Camoufox class in sync_api can be used as a context manager.
-        # Since we want to keep it open, we'll enter the context.
         
         self.browser = Camoufox(
             persistent_context=True,
@@ -52,6 +50,11 @@ class BrowserDriver:
         logger.info(f"Navigating to {url}")
         try:
             self.page.goto(url, wait_until="domcontentloaded", timeout=30000)
+            
+            # UA Consistency check
+            if self.warn_inconsistent:
+                if not EnginePatcher.check_ua_consistency(self.page):
+                    logger.warning("User-Agent consistency check failed after navigation")
         except Exception as e:
             logger.error(f"Navigation failed: {e}")
             raise

@@ -26,5 +26,13 @@ def test_headless_toggle(tmp_path, monkeypatch):
 
 def test_ua_consistency(tmp_path, monkeypatch):
     """NAV-03: User-Agent must be consistent with TLS profile."""
-    # This will be implemented in Task 2
-    pass
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    driver = BrowserDriver(session_name="test-ua")
+    try:
+        driver.launch(headless=True)
+        driver.navigate("https://example.com")
+        # Check manually as well
+        from byp.engine.patcher import EnginePatcher
+        assert EnginePatcher.check_ua_consistency(driver.page) is True
+    finally:
+        driver.close()
