@@ -1,6 +1,4 @@
 import pytest
-import shutil
-from pathlib import Path
 
 @pytest.fixture(scope="session")
 def test_xdg_base(tmp_path_factory):

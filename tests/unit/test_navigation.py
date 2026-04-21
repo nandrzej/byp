@@ -1,6 +1,4 @@
 from byp.engine.driver import BrowserDriver
-from byp.session.manager import SessionManager
-import pytest
 
 def test_camoufox_active(tmp_path, monkeypatch):
     """NAV-01: Driver successfully launches Camoufox and navigates."""

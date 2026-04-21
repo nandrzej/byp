@@ -1,6 +1,4 @@
 import pytest
-import os
-from pathlib import Path
 from byp.session.manager import SessionManager
 from byp.session.proxy import parse_proxy_url
 
