@@ -1,7 +1,7 @@
 # Roadmap: byp
 
 ## Phases
-- [ ] **Phase 1: Foundation & Stealth** - Core runtime, XDG session persistence, and stealth navigation engine.
+- [x] **Phase 1: Foundation & Stealth** - Core runtime, XDG session persistence, and stealth navigation engine.
 - [ ] **Phase 2: Agent Interaction** - Accessibility Tree snapshots, stable `@eN` element mapping, and action orchestration.
 - [ ] **Phase 3: Automation & Hardening** - Integrated captcha solving and reliability improvements for agent pipelines.
 
@@ -17,9 +17,9 @@
 3. Browser fingerprints pass basic "stealth" checks with consistent User-Agent and TLS profiles.
 4. Session-level proxy support is functional and verified via external IP check.
 **Plans**: 3 plans
-- [ ] 01-01-PLAN.md — Environment initialization and scaffolding (Wave 0)
-- [ ] 01-02-PLAN.md — Session management and proxy persistence (Wave 1)
-- [ ] 01-03-PLAN.md — Stealth navigation engine and CLI integration (Wave 2)
+- [x] 01-01-PLAN.md — Environment initialization and scaffolding (Wave 0)
+- [x] 01-02-PLAN.md — Session management and proxy persistence (Wave 1)
+- [x] 01-03-PLAN.md — Stealth navigation engine and CLI integration (Wave 2)
 
 ### Phase 2: Agent Interaction
 **Goal**: Enable AI agents to "see" the page via Accessibility Trees and interact with it using stable shorthand references.
@@ -31,7 +31,10 @@
 3. User can perform `click`, `type`, and `fill` actions by referencing `@eN` IDs.
 4. User can capture a PNG screenshot of the current page state.
 5. All CLI commands support a `--json` flag for machine-readable output.
-**Plans**: TBD
+**Plans**: 3 plans
+- [ ] 02-01-PLAN.md — Tree transformation and stable @eN mapping (Wave 1, TDD)
+- [ ] 02-02-PLAN.md — Driver extensions for vision and action execution (Wave 1)
+- [ ] 02-03-PLAN.md — CLI command implementation for agent interaction (Wave 2)
 
 ### Phase 3: Automation & Hardening
 **Goal**: Integrate automatic challenge solving and finalize the CLI for production-grade agent workflows.
@@ -46,6 +49,6 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation & Stealth | 0/3 | Not started | - |
-| 2. Agent Interaction | 0/1 | Not started | - |
+| 1. Foundation & Stealth | 3/3 | Completed | 2026-04-21 |
+| 2. Agent Interaction | 0/3 | Planning complete | - |
 | 3. Automation & Hardening | 0/1 | Not started | - |
