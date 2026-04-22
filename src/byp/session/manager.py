@@ -1,6 +1,7 @@
 import logging
 import re
 import os
+import fcntl
 import orjson
 from pathlib import Path
 from platformdirs import PlatformDirs
@@ -63,11 +64,31 @@ class SessionManager:
 
     def set_config(self, key: str, value: Any) -> None:
         """Updates a configuration key and persists to config.json."""
-        config = self.get_all_config()
-        config[key] = value
-
         config_file = self.get_path() / "config.json"
-        config_file.write_bytes(orjson.dumps(config, option=orjson.OPT_INDENT_2))
+        
+        # Ensure file exists so we can lock it
+        if not config_file.exists():
+            config_file.write_bytes(orjson.dumps({}))
+
+        with open(config_file, "rb+") as f:
+            try:
+                # Exclusive lock, blocking
+                fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+                
+                # Read
+                content = f.read()
+                config = orjson.loads(content) if content else {}
+                
+                # Modify
+                config[key] = value
+                
+                # Write
+                f.seek(0)
+                f.truncate()
+                f.write(orjson.dumps(config, option=orjson.OPT_INDENT_2))
+            finally:
+                # Release lock
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
 
     @classmethod
     def list_sessions(cls) -> list[str]:
