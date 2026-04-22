@@ -113,7 +113,11 @@ class BrowserDriver:
         return result
 
     def get_screenshot(self, path: Optional[Path] = None) -> bytes:
-        """Captures a screenshot of the current page."""
+        """
+        Captures a screenshot of the current page.
+        
+        Returns bytes regardless of whether path is provided.
+        """
         if not self.page:
             raise RuntimeError("Browser not launched. Call launch() first.")
             
@@ -124,7 +128,13 @@ class BrowserDriver:
         return screenshot_bytes
 
     def execute_action(self, ref: str, action: str, *args: Any) -> None:
-        """Executes an action on an element referenced by @eN."""
+        """
+        Executes an action on an element referenced by @eN.
+        
+        NOTE: Actions use the last captured snapshot for element resolution.
+        If the DOM has changed since get_snapshot(), the wrong element may be targeted.
+        Call get_snapshot() again if the page may have changed.
+        """
         if not self.page:
             raise RuntimeError("Browser not launched. Call launch() first.")
 
