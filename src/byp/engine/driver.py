@@ -50,7 +50,7 @@ class BrowserDriver:
         firefox_user_prefs = {}
         if self.proxy_config:
             server = self.proxy_config.get("server", "")
-            if self.proxy_config.get("remote_dns") or server.startswith("socks"):
+            if isinstance(server, str) and (self.proxy_config.get("remote_dns") or server.startswith("socks")):
                 firefox_user_prefs["network.proxy.socks_remote_dns"] = True
 
         self.browser = Camoufox(  # type: ignore[no-untyped-call]

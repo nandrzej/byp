@@ -1,4 +1,3 @@
-import pytest
 from typer.testing import CliRunner
 from byp.cli.main import app
 import logging
@@ -10,18 +9,11 @@ def test_cli_headful_headless_toggle(caplog):
     """Verify that CLI correctly passes headless/headful flags to the driver via logs."""
     caplog.set_level(logging.INFO)
     
-    # Test --headless (default)
-    # We use a session name that won't interfere
-    result = runner.invoke(app, ["navigate", "about:blank", "--session", "test-headless", "--headless"])
-    # It might fail because of no browser, but we care about the log message before launch
-    assert "headless=True" in caplog.text
+    # Test --headless (default)\n    # We use a session name that won't interfere\n    runner.invoke(app, [\"navigate\", \"about:blank\", \"--session\", \"test-headless\", \"--headless\"])\n    # It might fail because of no browser, but we care about the log message before launch\n    assert "headless=True" in caplog.text
     
     caplog.clear()
     
-    # Test --headful
-    result = runner.invoke(app, ["navigate", "about:blank", "--session", "test-headful", "--headful"])
-    assert "headless=False" in caplog.text
-
+    # Test --headful\n    runner.invoke(app, [\"navigate\", \"about:blank\", \"--session\", \"test-headful\", \"--headful\"])\n    assert \"headless=False\" in caplog.text\n
 def test_cli_proxy_passing(caplog):
     """Verify that CLI correctly passes proxy flag to the driver."""
     caplog.set_level(logging.INFO)
