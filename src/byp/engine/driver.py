@@ -1,11 +1,10 @@
 import logging
 import orjson
 from pathlib import Path
-from typing import Optional, Any
+from playwright.sync_api import Page, BrowserContext, Frame, FrameLocator
+from typing import Optional, Any, Union
 
 from camoufox.sync_api import Camoufox
-from playwright.sync_api import Page, BrowserContext
-
 from byp.session.manager import SessionManager
 from byp.session.proxy import parse_proxy_url
 from byp.engine.patcher import EnginePatcher
@@ -13,10 +12,16 @@ from byp.engine.tree import AriaTreeProcessor
 
 logger = logging.getLogger(__name__)
 
+
 class BrowserDriver:
     """Orchestrates Camoufox browser instances with persistent sessions."""
-    
-    def __init__(self, session_name: str, proxy_url: Optional[str] = None, warn_inconsistent: bool = True):
+
+    def __init__(
+        self,
+        session_name: str,
+        proxy_url: Optional[str] = None,
+        warn_inconsistent: bool = True,
+    ):
         self.session_manager = SessionManager(session_name)
         self.proxy_config = parse_proxy_url(proxy_url) if proxy_url else None
         self.browser: Optional[Camoufox] = None
@@ -29,9 +34,11 @@ class BrowserDriver:
         """Launches the browser with a persistent context."""
         self.headless = headless
         session_path = self.session_manager.get_path()
-        
-        logger.info(f"Launching Camoufox (session={self.session_manager.name}, headless={headless})")
-        
+
+        logger.info(
+            f"Launching Camoufox (session={self.session_manager.name}, headless={headless})"
+        )
+
         self.browser = Camoufox(
             persistent_context=True,
             user_data_dir=str(session_path),
@@ -39,7 +46,7 @@ class BrowserDriver:
             proxy=self.proxy_config,
             geoip=True if self.proxy_config else False,
         )
-        
+
         # Start the context
         # When persistent_context=True, Camoufox.__enter__ returns a BrowserContext
         result = self.browser.__enter__()
@@ -53,45 +60,52 @@ class BrowserDriver:
         """Navigates to the specified URL and waits for DOM content to load."""
         if not self.page:
             raise RuntimeError("Browser not launched. Call launch() first.")
-            
+
         logger.info(f"Navigating to {url}")
         try:
             self.page.goto(url, wait_until="domcontentloaded", timeout=30000)
-            
+
             # UA Consistency check
             if self.warn_inconsistent:
                 if not EnginePatcher.check_ua_consistency(self.page):
-                    logger.warning("User-Agent consistency check failed after navigation")
+                    logger.warning(
+                        "User-Agent consistency check failed after navigation"
+                    )
         except Exception as e:
             logger.error(f"Navigation failed: {e}")
             raise
 
-    def get_snapshot(self) -> dict[str, Any]:
+    def get_snapshot(self, timeout: int = 10000) -> dict[str, Any]:
         """Captures accessibility tree for main frame and all iframes."""
         if not self.page:
             raise RuntimeError("Browser not launched. Call launch() first.")
 
         logger.debug("Capturing accessibility snapshot")
-        
-        main_snapshot = self.page.locator("html").aria_snapshot()
-        
+
+        main_snapshot = self.page.locator("html").aria_snapshot(timeout=timeout)
+
         frames_snapshots = {}
         # Iterate over all frames and find their DOM index for positional mapping
         for frame in self.page.frames:
             if frame == self.page.main_frame:
                 continue
-            
+
             try:
                 # Find the index of this frame's element in the list of all iframes
                 iframe_elem = frame.frame_element()
-                idx = self.page.evaluate("""(elem) => {
+                idx = self.page.evaluate(
+                    """(elem) => {
                     const iframes = Array.from(document.querySelectorAll('iframe'));
                     return iframes.indexOf(elem);
-                }""", iframe_elem)
-                
+                }""",
+                    iframe_elem,
+                )
+
                 if idx != -1:
-                    snap = frame.locator("html").aria_snapshot()
-                    logger.debug(f"Captured snapshot for iframe_{idx} (name={frame.name})")
+                    snap = frame.locator("html").aria_snapshot(timeout=timeout)
+                    logger.debug(
+                        f"Captured snapshot for iframe_{idx} (name={frame.name})"
+                    )
                     # Store by index (DOM order)
                     frames_snapshots[f"iframe_{idx}"] = snap
                     # Also store by name if available
@@ -102,35 +116,37 @@ class BrowserDriver:
 
         processor = AriaTreeProcessor()
         result = processor.process(main_snapshot, frames=frames_snapshots)
-        
+
         # Save to last_snapshot.json in session directory
         session_path = self.session_manager.get_path()
         snapshot_file = session_path / "last_snapshot.json"
-        
+
         with open(snapshot_file, "wb") as f:
             f.write(orjson.dumps(result, option=orjson.OPT_INDENT_2))
-            
+
         return result
 
     def get_screenshot(self, path: Optional[Path] = None) -> bytes:
         """
         Captures a screenshot of the current page.
-        
+
         Returns bytes regardless of whether path is provided.
         """
         if not self.page:
             raise RuntimeError("Browser not launched. Call launch() first.")
-            
+
         screenshot_bytes = self.page.screenshot()
         if path:
             path.write_bytes(screenshot_bytes)
-            
+
         return screenshot_bytes
 
-    def execute_action(self, ref: str, action: str, *args: Any) -> None:
+    def execute_action(
+        self, ref: str, action: str, *args: Any, timeout: int = 10000
+    ) -> None:
         """
         Executes an action on an element referenced by @eN.
-        
+
         NOTE: Actions use the last captured snapshot for element resolution.
         If the DOM has changed since get_snapshot(), the wrong element may be targeted.
         Call get_snapshot() again if the page may have changed.
@@ -154,48 +170,54 @@ class BrowserDriver:
 
         node = mappings[ref]
         frame_id = node.get("frame_id", "main")
-        
+
         # 3. Resolve frame
+        target: Union[Page, Frame, FrameLocator]
         if frame_id == "main":
-            target = self.page
+            target = self.page  # type: ignore[assignment]
         else:
             # Try to find frame by name
-            target = self.page.frame(name=frame_id)
-            if not target:
+            frame_target: Union[Frame, FrameLocator, None] = self.page.frame(
+                name=frame_id
+            )
+            if not frame_target:
                 # Try to find frame by positional ID: iframe_N
                 if frame_id.startswith("iframe_"):
                     try:
                         idx = int(frame_id.split("_")[1])
                         iframes = self.page.locator("iframe").all()
                         if 0 <= idx < len(iframes):
-                            target = iframes[idx].content_frame
+                            frame_target = iframes[idx].content_frame
                     except (ValueError, IndexError):
                         pass
-                
-            if not target:
+
+            if not frame_target:
                 raise RuntimeError(f"Could not resolve frame: '{frame_id}'")
+            target = frame_target
 
         # 4. Construct locator
-        # We use get_by_role(role, name=name).nth(index)
+        # We use get_by_role(role, name=name).nth(node["index"])
         locator = target.get_by_role(node["role"], name=node["name"]).nth(node["index"])
 
         # 5. Execute action
-        logger.info(f"Executing '{action}' on {ref} ({node['role']} '{node['name']}') in frame '{frame_id}'")
-        
+        logger.info(
+            f"Executing '{action}' on {ref} ({node['role']} '{node['name']}') in frame '{frame_id}'"
+        )
+
         # Determine if we have extra arguments (e.g., text for fill/type)
         # Using a safer approach for argument access
         action_arg = args[0] if len(args) > 0 else ""
 
         if action == "click":
-            locator.click()
+            locator.click(timeout=timeout)
         elif action == "fill":
-            locator.fill(str(action_arg))
+            locator.fill(str(action_arg), timeout=timeout)
         elif action == "type":
-            locator.press_sequentially(str(action_arg))
+            locator.press_sequentially(str(action_arg), timeout=timeout)
         elif action == "hover":
-            locator.hover()
+            locator.hover(timeout=timeout)
         elif action == "press":
-            locator.press(str(action_arg))
+            locator.press(str(action_arg), timeout=timeout)
         else:
             raise ValueError(f"Unsupported action: '{action}'")
 

@@ -2,14 +2,14 @@
 
 **Phase:** 02 — Agent Interaction
 **Plan:** 02 — Vision and Interaction
-**Status:** OPEN_THREATS
+**Status:** SECURED
 
 ## Threat Register Verification
 
 | Threat ID | Category | Disposition | Status | Evidence |
 |-----------|----------|-------------|--------|----------|
 | T-02-03 | Elevation of Privilege | mitigate | CLOSED | `src/byp/session/manager.py`: `SessionManager.get_path` enforces `0700` permissions on session directories. |
-| T-02-04 | Denial of Service | mitigate | OPEN | `src/byp/engine/driver.py`: `execute_action` interaction methods (`click`, `fill`, etc.) lack explicit `timeout` parameters, relying on Playwright defaults. |
+| T-02-04 | Denial of Service | mitigate | CLOSED | `src/byp/engine/driver.py`: `get_snapshot` and `execute_action` implement explicit `timeout` parameters (default 10s) on all Playwright calls. |
 
 ## Verification Details
 
@@ -26,9 +26,9 @@
 - **Verification:**
     - `navigate()` implements `timeout=30000`.
     - `execute_action()` implements a post-action `wait_for_load_state(timeout=5000)`.
-    - **GAP:** The primary interaction calls in `execute_action()` (`locator.click()`, `locator.fill()`, etc.) do not pass an explicit `timeout` parameter. 
-    - **GAP:** `get_snapshot()` calls `aria_snapshot()` without an explicit timeout.
-- **Result:** OPEN.
+    - `execute_action()` primary interaction calls (`click`, `fill`, etc.) now pass explicit `timeout` parameters.
+    - `get_snapshot()` calls `aria_snapshot()` with an explicit timeout.
+- **Result:** CLOSED.
 
 ## Accepted Risks
 None.
