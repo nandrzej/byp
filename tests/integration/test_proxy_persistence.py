@@ -37,19 +37,47 @@ def test_proxy_persistence(tmp_path, monkeypatch):
         if path.exists():
             shutil.rmtree(path)
 
-def test_socks_remote_dns_protection(session_name="test-socks-dns"):
-    sm = SessionManager(session_name)
+def test_socks_remote_dns_protection(monkeypatch):
+    """Verify that SOCKS5 proxies trigger remote DNS protection pref."""
+    session_name = "test-socks-dns-logic"
     proxy_url = "socks5://127.0.0.1:9050"
     
+    # Spy on Camoufox to capture arguments
+    captured_args = {}
+    
+    class FakeCamoufox:
+        def __init__(self, **kwargs):
+            captured_args.update(kwargs)
+        def __enter__(self):
+            # Return a mock context that has a new_page method
+            from playwright.sync_api import BrowserContext
+            class FakeContext(BrowserContext):
+                def __init__(self):
+                    pass
+                def new_page(self):
+                    return None
+            return FakeContext()
+        def __exit__(self, *args):
+            pass
+
+
+    monkeypatch.setattr("byp.engine.driver.Camoufox", FakeCamoufox)
+    
+    from byp.engine.driver import BrowserDriver
+    driver = BrowserDriver(session_name, proxy_url=proxy_url)
+    
     try:
-        driver = BrowserDriver(session_name, proxy_url=proxy_url)
-        # We can't easily test the actual launch without a real browser/proxy,
-        # but we can check the internal logic if we expose it or mock Camoufox.
-        # For now, we trust the unit-level check of the firefox_user_prefs logic
-        # if we were to refactor it into a testable method.
-        pass
+        driver.launch()
+        
+        # Verify remote DNS pref was set
+        prefs = captured_args.get("firefox_user_prefs", {})
+        assert prefs.get("network.proxy.socks_remote_dns") is True
+        
     finally:
+        from byp.session.manager import SessionManager
         import shutil
+        sm = SessionManager(session_name)
         path = sm.get_path()
         if path.exists():
             shutil.rmtree(path)
+
