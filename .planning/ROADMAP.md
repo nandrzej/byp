@@ -60,7 +60,9 @@
 **Success Criteria**:
 1. Common challenges (Turnstile, reCAPTCHA) are detected and solved automatically during navigation or action execution.
 2. CLI handles solve failures or timeouts with descriptive error codes in JSON output.
-**Plans**: TBD
+**Plans**: 2 plans
+- [ ] 04-01-PLAN.md — Integrated captcha solving
+- [ ] 04-02-PLAN.md — CLI captcha toggle
 
 ### Phase 5: Agent Runtime Optimization
 **Goal**: Address tech debt and performance bottlenecks in the agent interaction pipeline.
