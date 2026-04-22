@@ -48,6 +48,9 @@
 1. Proxy configuration is persisted in `SessionManager` and reused by all commands.
 2. Interaction commands load and respect session proxy settings.
 3. Interaction commands expose and respect `--headful` flag.
+**Plans**: 2 plans
+- [ ] 03-01-PLAN.md — Session configuration persistence and proxy normalization (Wave 1)
+- [ ] 03-02-PLAN.md — BrowserDriver configuration inheritance and CLI integration (Wave 2)
 
 ### Phase 4: Automation & Hardening
 **Goal**: Integrate automatic challenge solving and finalize the CLI for production-grade agent workflows.
@@ -83,7 +86,7 @@
 |-------|----------------|--------|-----------|
 | 1. Foundation & Stealth | 3/3 | Completed | 2026-04-21 |
 | 2. Agent Interaction | 3/3 | Completed | 2026-04-22 |
-| 3. Stealth & Persistence Hardening | 0/1 | Not started | - |
+| 3. Stealth & Persistence Hardening | 0/2 | Planning complete | - |
 | 4. Automation & Hardening | 0/1 | Not started | - |
 | 5. Agent Runtime Optimization | 0/1 | Not started | - |
 | 6. Security & Validation (Nyquist) | 0/1 | Not started | - |
