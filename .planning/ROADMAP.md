@@ -5,6 +5,10 @@
 - [ ] **Phase 2: Agent Interaction** - Accessibility Tree snapshots, stable `@eN` element mapping, and action orchestration.
 - [ ] **Phase 3: Automation & Hardening** - Integrated captcha solving and reliability improvements for agent pipelines.
 
+- [ ] **Phase 4: Stealth & Persistence Hardening** - Resolve proxy leakage and visibility gaps in persistent sessions.
+- [ ] **Phase 5: Agent Runtime Optimization** - Address tech debt and performance bottlenecks in the agent interaction pipeline.
+- [ ] **Phase 6: Security & Validation (Nyquist)** - Ensure all completed phases meet Nyquist validation standards.
+
 ## Phase Details
 
 ### Phase 1: Foundation & Stealth
@@ -45,6 +49,35 @@
 2. CLI handles solve failures or timeouts with descriptive error codes in JSON output.
 **Plans**: TBD
 
+### Phase 4: Stealth & Persistence Hardening
+**Goal**: Resolve proxy leakage and visibility gaps in persistent sessions.
+**Depends on**: Phase 1, Phase 2
+**Requirements**: SESS-03, NAV-02
+**Gap Closure**: Closes critical proxy persistence and headless toggle gaps identified in v1.0 audit.
+**Success Criteria**:
+1. Proxy configuration is persisted in `SessionManager` and reused by all commands.
+2. Interaction commands load and respect session proxy settings.
+3. Interaction commands expose and respect `--headful` flag.
+
+### Phase 5: Agent Runtime Optimization
+**Goal**: Address tech debt and performance bottlenecks in the agent interaction pipeline.
+**Depends on**: Phase 2
+**Requirements**: ACT-01, VIS-03
+**Gap Closure**: Resolves Playwright deprecations, stale snapshot risks, and memory inefficiencies.
+**Success Criteria**:
+1. `locator.press_sequentially` used instead of `type`.
+2. Snapshot staleness check implemented and verified.
+3. `get_screenshot` optimized for memory usage.
+
+### Phase 6: Security & Validation (Nyquist)
+**Goal**: Ensure all completed phases meet Nyquist validation standards.
+**Depends on**: Phase 4, Phase 5
+**Requirements**: SESS-01, NAV-01, VIS-01, VIS-02
+**Gap Closure**: Generates missing VALIDATION.md files and satisfies compliance checks for Phase 1 and 2.
+**Success Criteria**:
+1. `VALIDATION.md` exists for Phase 1 and 2.
+2. `gsd-validate-phase` returns PASS for all requirements.
+
 ## Progress Table
 
 | Phase | Plans Complete | Status | Completed |
@@ -52,3 +85,6 @@
 | 1. Foundation & Stealth | 3/3 | Completed | 2026-04-21 |
 | 2. Agent Interaction | 0/3 | Planning complete | - |
 | 3. Automation & Hardening | 0/1 | Not started | - |
+| 4. Stealth & Persistence Hardening | 0/1 | Not started | - |
+| 5. Agent Runtime Optimization | 0/1 | Not started | - |
+| 6. Security & Validation (Nyquist) | 0/1 | Not started | - |

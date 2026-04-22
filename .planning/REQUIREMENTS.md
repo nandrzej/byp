@@ -8,11 +8,11 @@
 ### Session & Environment
 - [x] **SESS-01**: User can create and manage named, persistent browser sessions.
 - [x] **SESS-02**: Session state (cookies, localStorage) is stored in standard XDG Cache/Data directories.
-- [x] **SESS-03**: Proxy support for sessions (HTTP/SOCKS5).
+- [ ] **SESS-03**: Proxy support for sessions (HTTP/SOCKS5).
 
 ### Navigation & Stealth
 - [x] **NAV-01**: User can navigate to URLs with Camoufox anti-detection engine active.
-- [x] **NAV-02**: User can toggle between headless and headful modes.
+- [ ] **NAV-02**: User can toggle between headless and headful modes.
 - [x] **NAV-03**: Automatic User-Agent consistency with engine patching.
 
 ### Agent Vision (Snapshots)
@@ -42,16 +42,16 @@
 ## Traceability
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SESS-01 | Phase 1 | ✓ DONE |
+| SESS-01 | Phase 6 | Pending |
 | SESS-02 | Phase 1 | ✓ DONE |
-| SESS-03 | Phase 1 | ✓ DONE |
-| NAV-01 | Phase 1 | ✓ DONE |
-| NAV-02 | Phase 1 | ✓ DONE |
+| SESS-03 | Phase 4 | Pending |
+| NAV-01 | Phase 6 | Pending |
+| NAV-02 | Phase 4 | Pending |
 | NAV-03 | Phase 1 | ✓ DONE |
-| VIS-01 | Phase 2 | Pending |
-| VIS-02 | Phase 2 | Pending |
-| VIS-03 | Phase 2 | Pending |
-| ACT-01 | Phase 2 | Pending |
+| VIS-01 | Phase 6 | Pending |
+| VIS-02 | Phase 6 | Pending |
+| VIS-03 | Phase 5 | Pending |
+| ACT-01 | Phase 5 | Pending |
 | ACT-02 | Phase 3 | Pending |
 | ACT-03 | Phase 2 | Pending |
 
