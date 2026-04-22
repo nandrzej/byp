@@ -3,7 +3,7 @@
 ## Phases
 - [x] **Phase 1: Foundation & Stealth** - Core runtime, XDG session persistence, and stealth navigation engine.
 - [x] **Phase 2: Agent Interaction** - Accessibility Tree snapshots, stable `@eN` element mapping, and action orchestration.
-- [ ] **Phase 3: Stealth & Persistence Hardening** - Resolve proxy leakage and visibility gaps in persistent sessions.
+- [ ] **Phase 3: Hardening & Gap Closure** - Resolve security vulnerabilities, state drift, and proxy leakage.
 - [ ] **Phase 4: Automation & Hardening** - Integrated captcha solving and reliability improvements for agent pipelines.
 - [ ] **Phase 5: Agent Runtime Optimization** - Address tech debt and performance bottlenecks in the agent interaction pipeline.
 - [ ] **Phase 6: Security & Validation (Nyquist)** - Ensure all completed phases meet Nyquist validation standards.
@@ -39,18 +39,19 @@
 - [ ] 02-02-PLAN.md — Driver extensions for vision and action execution (Wave 1)
 - [ ] 02-03-PLAN.md — CLI command implementation for agent interaction (Wave 2)
 
-### Phase 3: Stealth & Persistence Hardening
-**Goal**: Resolve proxy leakage and visibility gaps in persistent sessions.
+### Phase 3: Hardening & Gap Closure
+**Goal**: Resolve proxy leakage, security vulnerabilities, and state-drift gaps identified in the v1.0 audit.
 **Depends on**: Phase 1, Phase 2
-**Requirements**: SESS-03, NAV-02
-**Gap Closure**: Closes critical proxy persistence and headless toggle gaps identified in v1.0 audit.
+**Requirements**: SESS-03, NAV-02, VIS-01, ACT-01
+**Gap Closure**: Closes INT-01, INT-02, INT-03 and fixes Multi-step navigation flow.
 **Success Criteria**:
-1. Proxy configuration is persisted in `SessionManager` and reused by all commands.
-2. Interaction commands load and respect session proxy settings.
-3. Interaction commands expose and respect `--headful` flag.
+1. Proxy configuration is persisted and respected by all interaction commands.
+2. YAML parsing of iframe content is secured against injection.
+3. `execute_action` verifies page state hasn't changed since last snapshot.
+4. CLI updates `last_url.txt` after actions to prevent navigation drift.
 **Plans**: 2 plans
-- [ ] 03-01-PLAN.md — Session configuration persistence and proxy normalization (Wave 1)
-- [ ] 03-02-PLAN.md — BrowserDriver configuration inheritance and CLI integration (Wave 2)
+- [ ] 03-01-PLAN.md — Session hardening and proxy normalization
+- [ ] 03-02-PLAN.md — CLI state synchronization and security fixes
 
 ### Phase 4: Automation & Hardening
 **Goal**: Integrate automatic challenge solving and finalize the CLI for production-grade agent workflows.
