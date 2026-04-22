@@ -2,7 +2,7 @@
 
 ## Phases
 - [x] **Phase 1: Foundation & Stealth** - Core runtime, XDG session persistence, and stealth navigation engine.
-- [ ] **Phase 2: Agent Interaction** - Accessibility Tree snapshots, stable `@eN` element mapping, and action orchestration.
+- [x] **Phase 2: Agent Interaction** - Accessibility Tree snapshots, stable `@eN` element mapping, and action orchestration.
 - [ ] **Phase 3: Stealth & Persistence Hardening** - Resolve proxy leakage and visibility gaps in persistent sessions.
 - [ ] **Phase 4: Automation & Hardening** - Integrated captcha solving and reliability improvements for agent pipelines.
 - [ ] **Phase 5: Agent Runtime Optimization** - Address tech debt and performance bottlenecks in the agent interaction pipeline.
@@ -82,7 +82,7 @@
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation & Stealth | 3/3 | Completed | 2026-04-21 |
-| 2. Agent Interaction | 0/3 | Planning complete | - |
+| 2. Agent Interaction | 3/3 | Completed | 2026-04-22 |
 | 3. Stealth & Persistence Hardening | 0/1 | Not started | - |
 | 4. Automation & Hardening | 0/1 | Not started | - |
 | 5. Agent Runtime Optimization | 0/1 | Not started | - |
