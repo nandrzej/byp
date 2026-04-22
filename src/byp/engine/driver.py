@@ -23,6 +23,13 @@ class BrowserDriver:
         warn_inconsistent: bool = True,
     ):
         self.session_manager = SessionManager(session_name)
+
+        # Proxy Integration pattern: Inherit from session or override and persist
+        if proxy_url is None:
+            proxy_url = self.session_manager.get_config("proxy_url")
+        else:
+            self.session_manager.set_config("proxy_url", proxy_url)
+
         self.proxy_config = parse_proxy_url(proxy_url) if proxy_url else None
         self.browser: Optional[Camoufox] = None
         self.context: Optional[BrowserContext] = None
@@ -39,12 +46,20 @@ class BrowserDriver:
             f"Launching Camoufox (session={self.session_manager.name}, headless={headless})"
         )
 
+        # Stealth Hardening pattern: DNS leak protection
+        firefox_user_prefs = {}
+        if self.proxy_config:
+            server = self.proxy_config.get("server", "")
+            if self.proxy_config.get("remote_dns") or server.startswith("socks"):
+                firefox_user_prefs["network.proxy.socks_remote_dns"] = True
+
         self.browser = Camoufox(  # type: ignore[no-untyped-call]
             persistent_context=True,
             user_data_dir=str(session_path),
             headless=headless,
             proxy=self.proxy_config,
             geoip=True if self.proxy_config else False,
+            firefox_user_prefs=firefox_user_prefs,
         )
 
         # Start the context
