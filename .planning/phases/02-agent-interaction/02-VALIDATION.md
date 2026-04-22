@@ -31,6 +31,16 @@ This document defines the automated and manual verification strategy for Phase 2
   - `byp click @e1` correctly routes to driver.
   - `--json` flag behavior across all new commands.
 
+## Requirement Map
+
+| Req ID | Description | Status | Verification |
+|--------|-------------|--------|--------------|
+| VIS-01 | Capture aria_snapshot to JSON | COVERED | `tests/test_tree.py`, `tests/test_driver_vision.py` |
+| VIS-02 | Sequential @eN references | COVERED | `tests/test_tree.py` (including positional iframes) |
+| VIS-03 | Screenshot capturing | COVERED | `tests/test_driver_vision.py`, `tests/test_cli_vision.py` |
+| ACT-01 | Action execution (@eN) | COVERED | `tests/test_driver_vision.py`, `tests/test_cli_vision.py` |
+| ACT-03 | JSON output mode | COVERED | `tests/test_cli_vision.py` (all commands) |
+
 ## Manual Verification (Checkpoints)
 
 ### Visual Snapshot Quality
@@ -47,3 +57,15 @@ This document defines the automated and manual verification strategy for Phase 2
 | Snapshot Latency | < 2s for average page |
 | Ref Accuracy | 100% (Actions must target the exact element identified in snapshot) |
 | CLI Compliance | Follows `agent-browser` pattern exactly |
+
+## Validation Audit 2026-04-22
+| Metric | Count |
+|--------|-------|
+| Gaps found | 2 |
+| Resolved | 2 |
+| Escalated | 0 |
+
+**Resolved Gaps:**
+- Added `test_positional_iframe_stitching` to `tests/test_tree.py` to verify unnamed iframe handling.
+- Added `test_cli_screenshot_json` and `test_cli_screenshot_file_json` to `tests/test_cli_vision.py` to verify `--json` output consistency.
+- Fixed JSON output in `src/byp/cli/main.py` to bypass Rich markup issues.
