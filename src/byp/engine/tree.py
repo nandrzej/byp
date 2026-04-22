@@ -23,15 +23,18 @@ class AriaTreeProcessor:
         """
         Parses aria_snapshot YAML and returns a JSON tree with @eN references.
         """
-        raw_data = yaml.safe_load(yaml_str)
+        raw_data = yaml.safe_load(yaml_str, Loader=yaml.SafeLoader)
         if raw_data is None:
             return {"tree": [], "mappings": {}}
+
+        if not isinstance(raw_data, (list, dict)):
+            raise ValueError(f"Unexpected YAML structure: {type(raw_data).__name__}")
 
         # Reset counters
         self.ref_counter = 1
         self.mappings = {}
         self.role_name_counters = {"main": Counter()}
-        self.iframe_counters: dict[str, int] = Counter()
+        self.iframe_counters: Counter[str] = Counter()
         
         if not isinstance(raw_data, list):
             raw_data = [raw_data]
@@ -95,8 +98,10 @@ class AriaTreeProcessor:
                 
                 if target_frame_id:
                     frame_yaml = frames[target_frame_id]
-                    frame_data = yaml.safe_load(frame_yaml)
+                    frame_data = yaml.safe_load(frame_yaml, Loader=yaml.SafeLoader)
                     if frame_data:
+                        if not isinstance(frame_data, (list, dict)):
+                            raise ValueError(f"Unexpected frame YAML structure: {type(frame_data).__name__}")
                         if not isinstance(frame_data, list):
                             frame_data = [frame_data]
                         
