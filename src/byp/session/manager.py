@@ -1,9 +1,12 @@
+import logging
 import re
 import os
 import orjson
 from pathlib import Path
 from platformdirs import PlatformDirs
 from typing import Optional, Any
+
+logger = logging.getLogger(__name__)
 
 
 class SessionManager:
@@ -47,7 +50,11 @@ class SessionManager:
 
         try:
             return orjson.loads(config_file.read_bytes())
-        except Exception:
+        except orjson.JSONDecodeError:
+            logger.error(f"Corrupted config file at {config_file}")
+            return {}
+        except Exception as e:
+            logger.error(f"Failed to read config file at {config_file}: {e}")
             return {}
 
     def get_config(self, key: str) -> Optional[Any]:
