@@ -44,15 +44,15 @@
 |-------------|-------|--------|
 | SESS-01 | Phase 6 | Pending |
 | SESS-02 | Phase 1 | ✓ DONE |
-| SESS-03 | Phase 4 | Pending |
+| SESS-03 | Phase 3 | Pending |
 | NAV-01 | Phase 6 | Pending |
-| NAV-02 | Phase 4 | Pending |
+| NAV-02 | Phase 3 | Pending |
 | NAV-03 | Phase 1 | ✓ DONE |
 | VIS-01 | Phase 6 | Pending |
 | VIS-02 | Phase 6 | Pending |
 | VIS-03 | Phase 5 | Pending |
 | ACT-01 | Phase 5 | Pending |
-| ACT-02 | Phase 3 | Pending |
+| ACT-02 | Phase 4 | Pending |
 | ACT-03 | Phase 2 | Pending |
 
 **Coverage:**
