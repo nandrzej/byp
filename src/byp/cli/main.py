@@ -23,8 +23,12 @@ def version_callback(value: bool):
 @app.callback()
 def main(
     version: Optional[bool] = typer.Option(
-        None, "--version", callback=version_callback, is_eager=True, help="Show version and exit"
-    )
+        None,
+        "--version",
+        callback=version_callback,
+        is_eager=True,
+        help="Show version and exit",
+    ),
 ):
     pass
 
@@ -38,6 +42,7 @@ def version():
 def _get_last_url(session_name: str) -> Optional[str]:
     """Read the last navigated URL from session metadata."""
     from byp.session.manager import SessionManager
+
     sess = SessionManager(session_name)
     meta_file = sess.get_path() / "last_url.txt"
     if meta_file.exists():
@@ -48,6 +53,7 @@ def _get_last_url(session_name: str) -> Optional[str]:
 def _save_last_url(session_name: str, url: str) -> None:
     """Persist the last navigated URL to session metadata."""
     from byp.session.manager import SessionManager
+
     sess = SessionManager(session_name)
     meta_file = sess.get_path() / "last_url.txt"
     meta_file.write_text(url)
@@ -56,14 +62,19 @@ def _save_last_url(session_name: str, url: str) -> None:
 @app.command()
 def navigate(
     url: str = typer.Argument(..., help="Target URL to navigate to"),
-    session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
-    headless: bool = typer.Option(True, "--headless/--headful", help="Run browser in headless mode"),
-    proxy: Optional[str] = typer.Option(None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"),
+    session: str = typer.Option(
+        "default", "--session", "-s", help="Session name for persistence"
+    ),
+    headless: bool = typer.Option(
+        True, "--headless/--headful", help="Run browser in headless mode"
+    ),
+    proxy: Optional[str] = typer.Option(
+        None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
+    ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ):
     """Navigate to a URL using the stealth engine."""
     from byp.engine.driver import BrowserDriver
-    from rich.status import Status
 
     try:
         driver = BrowserDriver(session_name=session, proxy_url=proxy)
@@ -75,14 +86,28 @@ def navigate(
                 title = driver.page.title()
                 final_url = driver.page.url
                 if json_mode:
-                    console.print(json.dumps({"status": "success", "url": final_url, "title": title}))
+                    import sys
+
+                    sys.stdout.write(
+                        json.dumps(
+                            {"status": "success", "url": final_url, "title": title}
+                        )
+                        + "\n"
+                    )
                 else:
                     console.print(f"[green]✓ Navigated to {url}[/green]")
                     console.print(f"Title: [bold]{title}[/bold]")
                     console.print(f"Final URL: {final_url}")
             else:
                 if json_mode:
-                    console.print(json.dumps({"status": "error", "message": "Navigation succeeded but page was lost"}))
+                    console.print(
+                        json.dumps(
+                            {
+                                "status": "error",
+                                "message": "Navigation succeeded but page was lost",
+                            }
+                        )
+                    )
                 else:
                     console.print("[red]Navigation succeeded but page was lost[/red]")
                 raise typer.Exit(code=1)
@@ -90,7 +115,9 @@ def navigate(
         raise
     except Exception as e:
         if json_mode:
-            console.print(json.dumps({"status": "error", "message": str(e)}))
+            import sys
+
+            sys.stdout.write(json.dumps({"status": "error", "message": str(e)}) + "\n")
         else:
             console.print(f"[red]Navigation failed: {e}[/red]")
         raise typer.Exit(code=1)
@@ -98,8 +125,12 @@ def navigate(
 
 @app.command()
 def snapshot(
-    session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
-    url: Optional[str] = typer.Option(None, "--url", "-u", help="URL to navigate to before snapshotting"),
+    session: str = typer.Option(
+        "default", "--session", "-s", help="Session name for persistence"
+    ),
+    url: Optional[str] = typer.Option(
+        None, "--url", "-u", help="URL to navigate to before snapshotting"
+    ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ):
     """Capture the accessibility tree of the current page."""
@@ -118,12 +149,15 @@ def snapshot(
             if json_mode:
                 # Use sys.stdout.write to bypass Rich console markup
                 import sys
+
                 sys.stdout.write(orjson.dumps(result).decode() + "\n")
             else:
                 console.print(orjson.dumps(result, option=orjson.OPT_INDENT_2).decode())
     except Exception as e:
         if json_mode:
-            console.print(json.dumps({"status": "error", "message": str(e)}))
+            import sys
+
+            sys.stdout.write(json.dumps({"status": "error", "message": str(e)}) + "\n")
         else:
             console.print(f"[red]Error: {e}[/red]")
         raise typer.Exit(code=1)
@@ -131,9 +165,15 @@ def snapshot(
 
 @app.command()
 def screenshot(
-    session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
-    url: Optional[str] = typer.Option(None, "--url", "-u", help="URL to navigate to before screenshotting"),
-    path: Optional[Path] = typer.Option(None, "--path", "-p", help="Path to save the screenshot"),
+    session: str = typer.Option(
+        "default", "--session", "-s", help="Session name for persistence"
+    ),
+    url: Optional[str] = typer.Option(
+        None, "--url", "-u", help="URL to navigate to before screenshotting"
+    ),
+    path: Optional[Path] = typer.Option(
+        None, "--path", "-p", help="Path to save the screenshot"
+    ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ):
     """Capture a screenshot of the current page."""
@@ -150,18 +190,26 @@ def screenshot(
 
             if path:
                 if json_mode:
-                    console.print(json.dumps({"status": "success", "path": str(path)}))
+                    import sys
+
+                    sys.stdout.write(
+                        json.dumps({"status": "success", "path": str(path)}) + "\n"
+                    )
                 else:
                     console.print(f"[green]✓ Screenshot saved to {path}[/green]")
             else:
                 b64_data = base64.b64encode(image_bytes).decode()
                 if json_mode:
-                    console.print(json.dumps({"screenshot": b64_data}))
+                    import sys
+
+                    sys.stdout.write(json.dumps({"screenshot": b64_data}) + "\n")
                 else:
                     console.print(b64_data)
     except Exception as e:
         if json_mode:
-            console.print(json.dumps({"status": "error", "message": str(e)}))
+            import sys
+
+            sys.stdout.write(json.dumps({"status": "error", "message": str(e)}) + "\n")
         else:
             console.print(f"[red]Error: {e}[/red]")
         raise typer.Exit(code=1)
@@ -170,7 +218,9 @@ def screenshot(
 @app.command()
 def click(
     ref: str = typer.Argument(..., help="Element reference (e.g., @e1)"),
-    session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
+    session: str = typer.Option(
+        "default", "--session", "-s", help="Session name for persistence"
+    ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ):
     """Click on an element."""
@@ -181,7 +231,9 @@ def click(
 def type(
     ref: str = typer.Argument(..., help="Element reference (e.g., @e1)"),
     text: str = typer.Argument(..., help="Text to type"),
-    session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
+    session: str = typer.Option(
+        "default", "--session", "-s", help="Session name for persistence"
+    ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ):
     """Type text into an element."""
@@ -192,14 +244,18 @@ def type(
 def fill(
     ref: str = typer.Argument(..., help="Element reference (e.g., @e1)"),
     text: str = typer.Argument(..., help="Text to fill"),
-    session: str = typer.Option("default", "--session", "-s", help="Session name for persistence"),
+    session: str = typer.Option(
+        "default", "--session", "-s", help="Session name for persistence"
+    ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ):
     """Fill an element with text."""
     _execute_interaction(ref, "fill", session, json_mode, text_arg=text)
 
 
-def _execute_interaction(ref: str, action: str, session: str, json_mode: bool, text_arg: Optional[str] = None):
+def _execute_interaction(
+    ref: str, action: str, session: str, json_mode: bool, text_arg: Optional[str] = None
+):
     from byp.engine.driver import BrowserDriver
 
     try:
@@ -215,12 +271,16 @@ def _execute_interaction(ref: str, action: str, session: str, json_mode: bool, t
             else:
                 driver.execute_action(ref, action)
             if json_mode:
-                console.print(json.dumps({"status": "success"}))
+                import sys
+
+                sys.stdout.write(json.dumps({"status": "success"}) + "\n")
             else:
                 console.print("[green]✓ Action successful[/green]")
     except Exception as e:
         if json_mode:
-            console.print(json.dumps({"status": "error", "message": str(e)}))
+            import sys
+
+            sys.stdout.write(json.dumps({"status": "error", "message": str(e)}) + "\n")
         else:
             console.print(f"[red]Error: {e}[/red]")
         raise typer.Exit(code=1)

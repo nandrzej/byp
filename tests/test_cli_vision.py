@@ -16,17 +16,19 @@ def test_server():
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             self.send_response(200)
-            self.send_header('Content-type', 'text/html')
+            self.send_header("Content-type", "text/html")
             self.end_headers()
             if self.path == "/input.html":
-                self.wfile.write(b"<html><body><input id='i1'><button id='b1'>Click Me</button></body></html>")
+                self.wfile.write(
+                    b"<html><body><input id='i1'><button id='b1'>Click Me</button></body></html>"
+                )
             else:
                 self.wfile.write(b"<html><body><h1>Test</h1></body></html>")
 
         def log_message(self, format, *args):
             pass
 
-    server = HTTPServer(('127.0.0.1', 0), Handler)
+    server = HTTPServer(("127.0.0.1", 0), Handler)
     port = server.server_port
     url = f"http://127.0.0.1:{port}"
 
@@ -76,21 +78,51 @@ def test_cli_screenshot_file(test_server, tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     path = tmp_path / "test.png"
     runner.invoke(app, ["navigate", test_server, "--session", "cli-test"])
-    result = runner.invoke(app, ["screenshot", "--session", "cli-test", "--path", str(path)])
+    result = runner.invoke(
+        app, ["screenshot", "--session", "cli-test", "--path", str(path)]
+    )
     assert result.exit_code == 0
     assert path.exists()
     assert "✓ Screenshot saved" in result.stdout
 
 
+def test_cli_screenshot_json(test_server, tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    runner.invoke(app, ["navigate", test_server, "--session", "cli-test"])
+    result = runner.invoke(app, ["screenshot", "--session", "cli-test", "--json"])
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    assert "screenshot" in data
+    # Should be valid base64
+    base64.b64decode(data["screenshot"])
+
+
+def test_cli_screenshot_file_json(test_server, tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    path = tmp_path / "test_json.png"
+    runner.invoke(app, ["navigate", test_server, "--session", "cli-test"])
+    result = runner.invoke(
+        app, ["screenshot", "--session", "cli-test", "--path", str(path), "--json"]
+    )
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    assert data["status"] == "success"
+    assert data["path"] == str(path)
+    assert path.exists()
+
+
 def test_cli_interaction(test_server, tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     # Navigate to a page with interactive elements
-    runner.invoke(app, ["navigate", f"{test_server}/input.html", "--session", "cli-test"])
+    runner.invoke(
+        app, ["navigate", f"{test_server}/input.html", "--session", "cli-test"]
+    )
     # Take snapshot to establish mappings
     runner.invoke(app, ["snapshot", "--session", "cli-test"])
 
     # Find input ref from persisted snapshot
     from byp.session.manager import SessionManager
+
     session_path = SessionManager("cli-test").get_path()
     snapshot_file = session_path / "last_snapshot.json"
     with open(snapshot_file, "r") as f:
@@ -110,11 +142,14 @@ def test_cli_interaction(test_server, tmp_path, monkeypatch):
 
 def test_cli_interaction_json(test_server, tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
-    runner.invoke(app, ["navigate", f"{test_server}/input.html", "--session", "cli-test"])
+    runner.invoke(
+        app, ["navigate", f"{test_server}/input.html", "--session", "cli-test"]
+    )
     runner.invoke(app, ["snapshot", "--session", "cli-test"])
 
     # Find button ref from persisted snapshot
     from byp.session.manager import SessionManager
+
     session_path = SessionManager("cli-test").get_path()
     snapshot_file = session_path / "last_snapshot.json"
     with open(snapshot_file, "r") as f:
@@ -134,7 +169,9 @@ def test_cli_interaction_json(test_server, tmp_path, monkeypatch):
 
 def test_cli_error_json(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
-    result = runner.invoke(app, ["click", "@nonexistent", "--session", "cli-test", "--json"])
+    result = runner.invoke(
+        app, ["click", "@nonexistent", "--session", "cli-test", "--json"]
+    )
     assert result.exit_code == 1
     data = json.loads(result.stdout)
     assert data["status"] == "error"
