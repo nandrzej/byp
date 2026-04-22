@@ -1,7 +1,9 @@
 import re
 import os
+import orjson
 from pathlib import Path
 from platformdirs import PlatformDirs
+from typing import Optional, Any
 
 
 class SessionManager:
@@ -36,6 +38,29 @@ class SessionManager:
             os.chmod(session_path, 0o700)
 
         return session_path
+
+    def get_all_config(self) -> dict[str, Any]:
+        """Reads config.json from session path, returns empty dict if missing."""
+        config_file = self.get_path() / "config.json"
+        if not config_file.exists():
+            return {}
+
+        try:
+            return orjson.loads(config_file.read_bytes())
+        except Exception:
+            return {}
+
+    def get_config(self, key: str) -> Optional[Any]:
+        """Returns a specific key from session configuration."""
+        return self.get_all_config().get(key)
+
+    def set_config(self, key: str, value: Any) -> None:
+        """Updates a configuration key and persists to config.json."""
+        config = self.get_all_config()
+        config[key] = value
+
+        config_file = self.get_path() / "config.json"
+        config_file.write_bytes(orjson.dumps(config, option=orjson.OPT_INDENT_2))
 
     @classmethod
     def list_sessions(cls) -> list[str]:
