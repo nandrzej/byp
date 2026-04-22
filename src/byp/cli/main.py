@@ -131,6 +131,12 @@ def snapshot(
     url: Optional[str] = typer.Option(
         None, "--url", "-u", help="URL to navigate to before snapshotting"
     ),
+    headless: bool = typer.Option(
+        True, "--headless/--headful", help="Run browser in headless mode"
+    ),
+    proxy: Optional[str] = typer.Option(
+        None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
+    ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ) -> None:
     """Capture the accessibility tree of the current page."""
@@ -138,8 +144,8 @@ def snapshot(
     import orjson
 
     try:
-        driver = BrowserDriver(session_name=session)
-        driver.launch(headless=True)
+        driver = BrowserDriver(session_name=session, proxy_url=proxy)
+        driver.launch(headless=headless)
         with driver:
             # Re-navigate to last URL if available, or use --url
             target_url = url or _get_last_url(session)
@@ -174,14 +180,20 @@ def screenshot(
     path: Optional[Path] = typer.Option(
         None, "--path", "-p", help="Path to save the screenshot"
     ),
+    headless: bool = typer.Option(
+        True, "--headless/--headful", help="Run browser in headless mode"
+    ),
+    proxy: Optional[str] = typer.Option(
+        None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
+    ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ) -> None:
     """Capture a screenshot of the current page."""
     from byp.engine.driver import BrowserDriver
 
     try:
-        driver = BrowserDriver(session_name=session)
-        driver.launch(headless=True)
+        driver = BrowserDriver(session_name=session, proxy_url=proxy)
+        driver.launch(headless=headless)
         with driver:
             target_url = url or _get_last_url(session)
             if target_url:
@@ -221,10 +233,16 @@ def click(
     session: str = typer.Option(
         "default", "--session", "-s", help="Session name for persistence"
     ),
+    headless: bool = typer.Option(
+        True, "--headless/--headful", help="Run browser in headless mode"
+    ),
+    proxy: Optional[str] = typer.Option(
+        None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
+    ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ) -> None:
     """Click on an element."""
-    _execute_interaction(ref, "click", session, json_mode)
+    _execute_interaction(ref, "click", session, json_mode, headless=headless, proxy=proxy)
 
 
 @app.command()
@@ -234,10 +252,16 @@ def type(
     session: str = typer.Option(
         "default", "--session", "-s", help="Session name for persistence"
     ),
+    headless: bool = typer.Option(
+        True, "--headless/--headful", help="Run browser in headless mode"
+    ),
+    proxy: Optional[str] = typer.Option(
+        None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
+    ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ) -> None:
     """Type text into an element."""
-    _execute_interaction(ref, "type", session, json_mode, text_arg=text)
+    _execute_interaction(ref, "type", session, json_mode, text_arg=text, headless=headless, proxy=proxy)
 
 
 @app.command()
@@ -247,22 +271,34 @@ def fill(
     session: str = typer.Option(
         "default", "--session", "-s", help="Session name for persistence"
     ),
+    headless: bool = typer.Option(
+        True, "--headless/--headful", help="Run browser in headless mode"
+    ),
+    proxy: Optional[str] = typer.Option(
+        None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
+    ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
 ) -> None:
     """Fill an element with text."""
-    _execute_interaction(ref, "fill", session, json_mode, text_arg=text)
+    _execute_interaction(ref, "fill", session, json_mode, text_arg=text, headless=headless, proxy=proxy)
 
 
 def _execute_interaction(
-    ref: str, action: str, session: str, json_mode: bool, text_arg: Optional[str] = None
+    ref: str,
+    action: str,
+    session: str,
+    json_mode: bool,
+    text_arg: Optional[str] = None,
+    headless: bool = True,
+    proxy: Optional[str] = None,
 ) -> None:
     from byp.engine.driver import BrowserDriver
 
     try:
-        driver = BrowserDriver(session_name=session)
-        driver.launch(headless=True)
+        driver = BrowserDriver(session_name=session, proxy_url=proxy)
+        driver.launch(headless=headless)
         with driver:
-            # Re-navigate to last URL so the page context is available
+
             target_url = _get_last_url(session)
             if target_url:
                 driver.navigate(target_url)
