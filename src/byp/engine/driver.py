@@ -181,7 +181,7 @@ class BrowserDriver:
         elif action == "fill":
             locator.fill(str(action_arg))
         elif action == "type":
-            locator.type(str(action_arg))
+            locator.press_sequentially(str(action_arg))
         elif action == "hover":
             locator.hover()
         elif action == "press":
