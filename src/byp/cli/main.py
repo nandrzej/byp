@@ -14,7 +14,7 @@ app = typer.Typer(
 console = Console()
 
 
-def version_callback(value: bool):
+def version_callback(value: bool) -> None:
     if value:
         console.print(f"byp version: [green]{__version__}[/green]")
         raise typer.Exit()
@@ -29,12 +29,12 @@ def main(
         is_eager=True,
         help="Show version and exit",
     ),
-):
+) -> None:
     pass
 
 
 @app.command()
-def version():
+def version() -> None:
     """Show the version and exit."""
     console.print(f"byp version: [green]{__version__}[/green]")
 
@@ -72,7 +72,7 @@ def navigate(
         None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
     ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
-):
+) -> None:
     """Navigate to a URL using the stealth engine."""
     from byp.engine.driver import BrowserDriver
 
@@ -132,7 +132,7 @@ def snapshot(
         None, "--url", "-u", help="URL to navigate to before snapshotting"
     ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
-):
+) -> None:
     """Capture the accessibility tree of the current page."""
     from byp.engine.driver import BrowserDriver
     import orjson
@@ -175,7 +175,7 @@ def screenshot(
         None, "--path", "-p", help="Path to save the screenshot"
     ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
-):
+) -> None:
     """Capture a screenshot of the current page."""
     from byp.engine.driver import BrowserDriver
 
@@ -222,7 +222,7 @@ def click(
         "default", "--session", "-s", help="Session name for persistence"
     ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
-):
+) -> None:
     """Click on an element."""
     _execute_interaction(ref, "click", session, json_mode)
 
@@ -235,7 +235,7 @@ def type(
         "default", "--session", "-s", help="Session name for persistence"
     ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
-):
+) -> None:
     """Type text into an element."""
     _execute_interaction(ref, "type", session, json_mode, text_arg=text)
 
@@ -248,14 +248,14 @@ def fill(
         "default", "--session", "-s", help="Session name for persistence"
     ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
-):
+) -> None:
     """Fill an element with text."""
     _execute_interaction(ref, "fill", session, json_mode, text_arg=text)
 
 
 def _execute_interaction(
     ref: str, action: str, session: str, json_mode: bool, text_arg: Optional[str] = None
-):
+) -> None:
     from byp.engine.driver import BrowserDriver
 
     try:

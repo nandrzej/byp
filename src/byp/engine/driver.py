@@ -39,7 +39,7 @@ class BrowserDriver:
             f"Launching Camoufox (session={self.session_manager.name}, headless={headless})"
         )
 
-        self.browser = Camoufox(
+        self.browser = Camoufox(  # type: ignore[no-untyped-call]
             persistent_context=True,
             user_data_dir=str(session_path),
             headless=headless,
@@ -174,7 +174,7 @@ class BrowserDriver:
         # 3. Resolve frame
         target: Union[Page, Frame, FrameLocator]
         if frame_id == "main":
-            target = self.page  # type: ignore[assignment]
+            target = self.page
         else:
             # Try to find frame by name
             frame_target: Union[Frame, FrameLocator, None] = self.page.frame(
