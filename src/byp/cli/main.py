@@ -303,9 +303,13 @@ def _execute_interaction(
             if target_url:
                 driver.navigate(target_url)
             if text_arg is not None:
-                driver.execute_action(ref, action, text_arg)
+                driver.execute_action(ref, action, value=text_arg)
             else:
                 driver.execute_action(ref, action)
+
+            if driver.page:
+                _save_last_url(session, driver.page.url)
+
             if json_mode:
                 import sys
 

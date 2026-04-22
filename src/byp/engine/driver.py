@@ -157,7 +157,11 @@ class BrowserDriver:
         return screenshot_bytes
 
     def execute_action(
-        self, ref: str, action: str, *args: Any, timeout: int = 10000
+        self,
+        ref: str,
+        action: str,
+        value: Optional[str] = None,
+        timeout: int = 10000,
     ) -> None:
         """
         Executes an action on an element referenced by @eN.
@@ -219,9 +223,7 @@ class BrowserDriver:
             f"Executing '{action}' on {ref} ({node['role']} '{node['name']}') in frame '{frame_id}'"
         )
 
-        # Determine if we have extra arguments (e.g., text for fill/type)
-        # Using a safer approach for argument access
-        action_arg = args[0] if len(args) > 0 else ""
+        action_arg = value or ""
 
         if action == "click":
             locator.click(timeout=timeout)
