@@ -1,4 +1,3 @@
-import pytest
 from byp.engine.driver import BrowserDriver
 from byp.session.manager import SessionManager
 
