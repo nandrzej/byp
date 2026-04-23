@@ -73,8 +73,6 @@ def test_screenshot_optimization(session_name, tmp_path):
 
         # Optimized screenshot (JPEG with low quality)
         opt_path = tmp_path / "opt.jpg"
-        # We need to implement quality/scale support first for this to work
-        # For now, this test will fail until Task 2 is implemented
         driver.get_screenshot(path=opt_path, quality=10)
         opt_size = opt_path.stat().st_size
 

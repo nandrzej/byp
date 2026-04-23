@@ -86,8 +86,8 @@ def navigate(
         driver = BrowserDriver(
             session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
         )
-        driver.launch(headless=headless)
         with driver:
+            driver.launch(headless=headless)
             driver.navigate(url, max_solve_time=max_solve_time)
             _save_last_url(session, url)
             if driver.page:
@@ -161,8 +161,8 @@ def snapshot(
         driver = BrowserDriver(
             session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
         )
-        driver.launch(headless=headless)
         with driver:
+            driver.launch(headless=headless)
             # Re-navigate to last URL if available, or use --url
             target_url = url or _get_last_url(session)
             if target_url:
@@ -223,8 +223,8 @@ def screenshot(
         driver = BrowserDriver(
             session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
         )
-        driver.launch(headless=headless)
         with driver:
+            driver.launch(headless=headless)
             target_url = url or _get_last_url(session)
             if target_url:
                 driver.navigate(target_url, max_solve_time=max_solve_time)
@@ -377,8 +377,8 @@ def _execute_interaction(
         driver = BrowserDriver(
             session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
         )
-        driver.launch(headless=headless)
         with driver:
+            driver.launch(headless=headless)
             target_url = _get_last_url(session)
             if target_url:
                 driver.navigate(target_url, max_solve_time=max_solve_time)

@@ -441,7 +441,10 @@ class BrowserDriver:
     def close(self) -> None:
         """Closes the browser and context."""
         if self.browser:
-            self.browser.__exit__(None, None, None)
+            try:
+                self.browser.__exit__(None, None, None)
+            except Exception as e:
+                logger.debug(f"Error closing browser: {e}")
             self.browser = None
             self.context = None
             self.page = None
