@@ -72,12 +72,17 @@ def navigate(
         None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
     ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
+    solve_captcha: bool = typer.Option(
+        False, "--solve-captcha", help="Attempt to solve captchas automatically"
+    ),
 ) -> None:
     """Navigate to a URL using the stealth engine."""
     from byp.engine.driver import BrowserDriver
 
     try:
-        driver = BrowserDriver(session_name=session, proxy_url=proxy)
+        driver = BrowserDriver(
+            session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
+        )
         driver.launch(headless=headless)
         with driver:
             driver.navigate(url)
@@ -138,13 +143,18 @@ def snapshot(
         None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
     ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
+    solve_captcha: bool = typer.Option(
+        False, "--solve-captcha", help="Attempt to solve captchas automatically"
+    ),
 ) -> None:
     """Capture the accessibility tree of the current page."""
     from byp.engine.driver import BrowserDriver
     import orjson
 
     try:
-        driver = BrowserDriver(session_name=session, proxy_url=proxy)
+        driver = BrowserDriver(
+            session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
+        )
         driver.launch(headless=headless)
         with driver:
             # Re-navigate to last URL if available, or use --url
@@ -187,12 +197,17 @@ def screenshot(
         None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
     ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
+    solve_captcha: bool = typer.Option(
+        False, "--solve-captcha", help="Attempt to solve captchas automatically"
+    ),
 ) -> None:
     """Capture a screenshot of the current page."""
     from byp.engine.driver import BrowserDriver
 
     try:
-        driver = BrowserDriver(session_name=session, proxy_url=proxy)
+        driver = BrowserDriver(
+            session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
+        )
         driver.launch(headless=headless)
         with driver:
             target_url = url or _get_last_url(session)
@@ -240,9 +255,20 @@ def click(
         None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
     ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
+    solve_captcha: bool = typer.Option(
+        False, "--solve-captcha", help="Attempt to solve captchas automatically"
+    ),
 ) -> None:
     """Click on an element."""
-    _execute_interaction(ref, "click", session, json_mode, headless=headless, proxy=proxy)
+    _execute_interaction(
+        ref,
+        "click",
+        session,
+        json_mode,
+        headless=headless,
+        proxy=proxy,
+        solve_captcha=solve_captcha,
+    )
 
 
 @app.command()
@@ -259,9 +285,21 @@ def type(
         None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
     ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
+    solve_captcha: bool = typer.Option(
+        False, "--solve-captcha", help="Attempt to solve captchas automatically"
+    ),
 ) -> None:
     """Type text into an element."""
-    _execute_interaction(ref, "type", session, json_mode, text_arg=text, headless=headless, proxy=proxy)
+    _execute_interaction(
+        ref,
+        "type",
+        session,
+        json_mode,
+        text_arg=text,
+        headless=headless,
+        proxy=proxy,
+        solve_captcha=solve_captcha,
+    )
 
 
 @app.command()
@@ -278,9 +316,21 @@ def fill(
         None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
     ),
     json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
+    solve_captcha: bool = typer.Option(
+        False, "--solve-captcha", help="Attempt to solve captchas automatically"
+    ),
 ) -> None:
     """Fill an element with text."""
-    _execute_interaction(ref, "fill", session, json_mode, text_arg=text, headless=headless, proxy=proxy)
+    _execute_interaction(
+        ref,
+        "fill",
+        session,
+        json_mode,
+        text_arg=text,
+        headless=headless,
+        proxy=proxy,
+        solve_captcha=solve_captcha,
+    )
 
 
 def _execute_interaction(
@@ -291,11 +341,14 @@ def _execute_interaction(
     text_arg: Optional[str] = None,
     headless: bool = True,
     proxy: Optional[str] = None,
+    solve_captcha: bool = False,
 ) -> None:
     from byp.engine.driver import BrowserDriver
 
     try:
-        driver = BrowserDriver(session_name=session, proxy_url=proxy)
+        driver = BrowserDriver(
+            session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
+        )
         driver.launch(headless=headless)
         with driver:
 
