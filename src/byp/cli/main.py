@@ -351,7 +351,6 @@ def _execute_interaction(
         )
         driver.launch(headless=headless)
         with driver:
-
             target_url = _get_last_url(session)
             if target_url:
                 driver.navigate(target_url)
