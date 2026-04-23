@@ -6,7 +6,8 @@
 - [x] **Phase 3: Hardening & Gap Closure** - Resolve security vulnerabilities, state drift, and proxy leakage.
 - [x] **Phase 4: Automation & Hardening** - Integrated captcha solving and reliability improvements for agent pipelines.
 - [ ] **Phase 5: Agent Runtime Optimization** - Address tech debt and performance bottlenecks in the agent interaction pipeline.
-- [ ] **Phase 6: Security & Validation (Nyquist)** - Ensure all completed phases meet Nyquist validation standards.
+- [ ] **Phase 6: Real-world Reliability & Performance Audit** - Ensure production-grade reliability and speed on live challenge providers.
+- [ ] **Phase 7: Security & Validation (Nyquist)** - Ensure all completed phases meet Nyquist validation standards.
 
 ## Phase Details
 
@@ -75,18 +76,32 @@
 3. `get_screenshot` optimized with `quality` and `scale` parameters.
 4. `_solve_pending_captchas` implemented with a sync/async bridge for `playwright-captcha`.
 **Plans**: 2 plans
-- [ ] 05-01-PLAN.md — Performance and reliability optimizations
-- [ ] 05-02-PLAN.md — Async captcha bridge and final hardening
+- [x] 05-01-PLAN.md — Performance and reliability optimizations
+- [x] 05-02-PLAN.md — Async captcha bridge and final hardening
 
-### Phase 6: Security & Validation (Nyquist)
-**Goal**: Ensure all completed phases meet Nyquist validation standards.
+### Phase 6: Real-world Reliability & Performance Audit
+**Goal**: Ensure production-grade reliability and speed on live challenge providers.
 **Depends on**: Phase 5
+**Requirements**: ACT-02
+**Success Criteria**:
+1. Solve time and success/fail telemetry implemented in `driver.py`.
+2. Smoke tests pass against live Turnstile and reCAPTCHA v2 demo pages.
+3. Latency benchmarks established (e.g., < 15s average solve time).
+4. `06-PERFORMANCE_REPORT.md` generated with real-world success rates.
+**Plans**: 1 plan
+- [ ] 06-01-PLAN.md — Performance audit and smoke suite implementation
+
+### Phase 7: Security & Validation (Nyquist)
+**Goal**: Ensure all completed phases meet Nyquist validation standards.
+**Depends on**: Phase 6
 **Requirements**: SESS-01, NAV-01, VIS-01, VIS-02
 **Gap Closure**: Generates missing VALIDATION.md files and satisfies compliance checks for all phases.
 **Success Criteria**:
 1. `VALIDATION.md` exists for all phases.
 2. `gsd-validate-phase` returns PASS for all requirements.
 3. Documentation updated with optimization findings.
+**Plans**: 1 plan
+- [ ] 07-01-PLAN.md — Final security audit and validation suite
 
 ## Progress Table
 
@@ -96,5 +111,6 @@
 | 2. Agent Interaction | 3/3 | Completed | 2026-04-22 |
 | 3. Hardening & Gap Closure | 2/2 | Completed | 2026-04-23 |
 | 4. Automation & Hardening | 2/2 | Completed | 2026-04-23 |
-| 5. Agent Runtime Optimization | 0/2 | Not started | - |
-| 6. Security & Validation (Nyquist) | 0/1 | Not started | - |
+| 5. Agent Runtime Optimization | 2/2 | Completed | 2026-04-23 |
+| 6. Real-world Reliability & Performance Audit | 0/1 | Not started | - |
+| 7. Security & Validation (Nyquist) | 0/1 | Not started | - |
