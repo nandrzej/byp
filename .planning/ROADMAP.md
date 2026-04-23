@@ -88,8 +88,9 @@
 2. Smoke tests pass against live Turnstile and reCAPTCHA v2 demo pages.
 3. Latency benchmarks established (e.g., < 15s average solve time).
 4. `06-PERFORMANCE_REPORT.md` generated with real-world success rates.
-**Plans**: 1 plan
-- [ ] 06-01-PLAN.md — Performance audit and smoke suite implementation
+**Plans**: 2 plans
+- [x] 06-01-PLAN.md — Performance audit and smoke suite implementation
+- [ ] 06-02-PLAN.md — Gap closure: Telemetry serialization and test stabilization (Wave 1)
 
 ### Phase 7: Security & Validation (Nyquist)
 **Goal**: Ensure all completed phases meet Nyquist validation standards.
@@ -112,5 +113,5 @@
 | 3. Hardening & Gap Closure | 2/2 | Completed | 2026-04-23 |
 | 4. Automation & Hardening | 2/2 | Completed | 2026-04-23 |
 | 5. Agent Runtime Optimization | 2/2 | Completed | 2026-04-23 |
-| 6. Real-world Reliability & Performance Audit | 0/1 | Not started | - |
+| 6. Real-world Reliability & Performance Audit | 1/2 | In progress | - |
 | 7. Security & Validation (Nyquist) | 0/1 | Not started | - |
