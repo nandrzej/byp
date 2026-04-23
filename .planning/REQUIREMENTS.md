@@ -22,7 +22,8 @@
 
 ### Action Orchestration
 - [ ] **ACT-01**: User can perform basic actions (`click`, `type`, `fill`, `hover`) using `@eN` refs.
-- [ ] **ACT-02**: Automatic captcha/challenge solving (Turnstile, reCAPTCHA) during navigation and actions.
+- [x] **ACT-02
+**: Automatic captcha/challenge solving (Turnstile, reCAPTCHA) during navigation and actions.
 - [ ] **ACT-03**: Machine-readable JSON output for all commands via `--json` flag.
 
 ## v2 Requirements (Deferred)
