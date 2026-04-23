@@ -12,12 +12,13 @@
 (None yet — ship to validate)
 
 ### Active
-- [ ] Named, persistent browser sessions with automatic state save/restore (XDG storage).
-- [ ] Command-line interface via Typer with global `--json` mode.
-- [ ] Snapshot workflow (`snapshot -i`) using Accessibility Tree and stable `@eN` element refs.
-- [ ] Automatic captcha/challenge solving (Turnstile, reCAPTCHA) during navigation and on-demand.
-- [ ] Proxy support per-session or per-request.
-- [ ] Total application code target under 1,000 lines (excluding upstream libraries).
+
+<!-- Current scope. Building toward these. -->
+
+- [ ] **Robustness & Stability**: Fix engine stealth and stability issues (redundant calculations, deadlocks).
+- [ ] **Defensive Interaction**: Implement robust element validation and staleness checks to prevent navigation drift.
+- [ ] **Resilient Networking**: Improve handling of slow connections and timeouts to prevent hanging processes.
+- [ ] **Resource Management**: Basic checks for session stability during long-running operations.
 
 ### Out of Scope
 - **MCP server** — Defer to v0.2 or later.
@@ -43,6 +44,16 @@
 | Accessibility Tree for Snapshots | Matches `agent-browser` pattern, which AI agents are increasingly trained on | — Pending |
 | XDG Storage | Standard cross-platform path for cache and persistent data | — Pending |
 | Auto Captcha Solving | Reduces friction for agents; "solve as they appear" is the most robust default | — Pending |
+
+## Current Milestone: v1.1 Robustness & Stability
+
+**Goal:** Harden the `byp` browser engine and interaction layer to ensure reliable, failure-resistant operation across dynamic sites and unstable network conditions.
+
+**Target features:**
+- Engine Stability: Fix redundant calculations and potential deadlocks in thread-bridged captcha solving.
+- Defensive Interaction: Implement robust element validation and staleness checks to prevent navigation drift.
+- Resilient Networking: Improve handling of slow connections and timeouts to prevent hanging processes.
+- Resource Management: Basic checks for session stability during long-running operations.
 
 ## Evolution
 This document evolves at phase transitions and milestone boundaries.

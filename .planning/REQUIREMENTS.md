@@ -25,6 +25,14 @@
 - [x] **ACT-02**: Automatic captcha/challenge solving (Turnstile, reCAPTCHA) during navigation and actions.
 - [x] **ACT-03**: Machine-readable JSON output for all commands via `--json` flag.
 
+## v1.1 Requirements
+
+### Stability & Hardening
+- [ ] **STAB-01**: Remove redundant duration calculations in `driver.py`.
+- [ ] **STAB-02**: Harden `_solve_pending_captchas` loop management for thread safety.
+- [ ] **STAB-03**: Implement staleness checks in `execute_action` to prevent wrong-element targeting.
+- [ ] **STAB-04**: Improve handling of slow connections and timeouts during operations.
+
 ## v2 Requirements (Deferred)
 - **MCP-01**: Model Context Protocol (MCP) server for direct agent integration.
 - **HAR-01**: Network HAR recording and analysis.
@@ -54,10 +62,14 @@
 | ACT-01 | Phase 5 | ✓ DONE |
 | ACT-02 | Phase 6 | ✓ DONE |
 | ACT-03 | Phase 2 | ✓ DONE |
+| STAB-01 | Phase 8 | Pending |
+| STAB-02 | Phase 8 | Pending |
+| STAB-03 | Phase 9 | Pending |
+| STAB-04 | Phase 10 | Pending |
 
 **Coverage:**
-- v1 requirements: 12 total
-- Mapped to phases: 12
+- v1 requirements: 16 total
+- Mapped to phases: 16
 - Unmapped: 0 ✓
 
 ---

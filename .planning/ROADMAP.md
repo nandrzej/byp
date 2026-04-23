@@ -8,6 +8,9 @@
 - [x] **Phase 5: Agent Runtime Optimization** - Address tech debt and performance bottlenecks in the agent interaction pipeline.
 - [x] **Phase 6: Real-world Reliability & Performance Audit** - Ensure production-grade reliability and speed on live challenge providers.
 - [x] **Phase 7: Security & Validation (Nyquist)** - Ensure all completed phases meet Nyquist validation standards.
+- [ ] **Phase 8: Engine Hardening** - Stabilize the browser engine by fixing redundant calculations and threading issues.
+- [ ] **Phase 9: Interaction Validation** - Prevent navigation drift and targeting errors due to DOM staleness.
+- [ ] **Phase 10: Resilience Optimization** - Improve handling of slow connections and long-running operations.
 
 ## Phase Details
 
@@ -105,6 +108,30 @@
 - [x] 07-01-PLAN.md — Final security audit and validation suite
 - [x] 07-02-PLAN.md — Validation gap closure and test stabilization (Wave 2)
 
+### Phase 8: Engine Hardening
+**Goal**: Stabilize the browser engine by fixing redundant calculations and threading issues.
+**Depends on**: Phase 7
+**Requirements**: STAB-01, STAB-02
+**Success Criteria**:
+1. Redundant duration calculations removed from `driver.py`.
+2. `_solve_pending_captchas` asyncio loops are managed safely without deadlocks.
+
+### Phase 9: Interaction Validation
+**Goal**: Prevent navigation drift and targeting errors due to DOM staleness.
+**Depends on**: Phase 8
+**Requirements**: STAB-03
+**Success Criteria**:
+1. `execute_action` implements a staleness check before acting on `@eN` references.
+2. The agent correctly handles and reports index-out-of-bounds or stale elements.
+
+### Phase 10: Resilience Optimization
+**Goal**: Improve handling of slow connections and long-running operations.
+**Depends on**: Phase 9
+**Requirements**: STAB-04
+**Success Criteria**:
+1. Network timeouts are caught and reported cleanly via `--json`.
+2. Session resource stability is verified for extended operations.
+
 ## Progress Table
 
 | Phase | Plans Complete | Status | Completed |
@@ -116,3 +143,6 @@
 | 5. Agent Runtime Optimization | 2/2 | Completed | 2026-04-23 |
 | 6. Real-world Reliability & Performance Audit | 2/2 | Completed | 2026-04-23 |
 | 7. Security & Validation (Nyquist) | 2/2 | Completed | 2026-04-23 |
+| 8. Engine Hardening | 0/0 | Pending | — |
+| 9. Interaction Validation | 0/0 | Pending | — |
+| 10. Resilience Optimization | 0/0 | Pending | — |
