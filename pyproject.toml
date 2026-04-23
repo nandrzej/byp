@@ -8,6 +8,7 @@ dependencies = [
     "camoufox>=0.4.11",
     "orjson>=3.10.15",
     "platformdirs>=4.9.6",
+    "playwright-captcha>=0.1.4",
     "pyyaml>=6.0.2",
     "rich>=15.0.0",
     "typer>=0.24.1",
