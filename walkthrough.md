@@ -443,3 +443,303 @@ During the code review, several points of concern were identified:
 
 `byp` provides a powerful abstraction over `Camoufox` and `Playwright`, focusing on stealth and ease of use through its CLI and persistent session management. The accessibility-first approach to element resolution makes it particularly well-suited for agents that need to "see" the page structure clearly.
 
+### Tree Processing: `AriaTreeProcessor`
+
+The `AriaTreeProcessor` takes the raw YAML snapshots from Playwright and transforms them into a structured JSON tree. Its most important job is assigning stable references (`@e1`, `@e2`, etc.) to interactive elements and stitching iframe content into the parent tree.
+
+It uses a recursive `_walk` method to traverse the tree, maintaining counters for each role/name pair to ensure that `.nth(index)` can accurately find the same element later.
+
+```bash
+sed -n '17,124p' src/byp/engine/tree.py
+```
+
+```output
+class AriaTreeProcessor:
+    def __init__(self) -> None:
+        self.ref_counter = 1
+        self.mappings: dict[str, dict[str, Any]] = {}
+        self.role_name_counters: dict[str, Counter[tuple[str, str]]] = {}
+
+    def process(
+        self, yaml_str: str, frames: Optional[dict[str, str]] = None
+    ) -> dict[str, Any]:
+        """
+        Parses aria_snapshot YAML and returns a JSON tree with @eN references.
+        """
+        raw_data = yaml.safe_load(yaml_str)
+        if raw_data is None:
+            return {"tree": [], "mappings": {}}
+
+        if not isinstance(raw_data, (list, dict)):
+            raise ValueError(f"Unexpected YAML structure: {type(raw_data).__name__}")
+
+        # Reset counters
+        self.ref_counter = 1
+        self.mappings = {}
+        self.role_name_counters = {"main": Counter()}
+        self.iframe_counters: Counter[str] = Counter()
+
+        if not isinstance(raw_data, list):
+            raw_data = [raw_data]
+
+        tree = self._walk(raw_data, "main", frames or {})
+
+        return {"tree": tree, "mappings": self.mappings}
+
+    def _walk(
+        self, nodes: list[Any], frame_id: str, frames: dict[str, str]
+    ) -> list[dict[str, Any]]:
+        result = []
+        for node in nodes:
+            parsed_node = self._parse_node(node)
+            if not parsed_node:
+                continue
+
+            role = parsed_node["role"]
+            name = parsed_node["name"]
+
+            # Assign ref if interactive
+            if role in INTERACTIVE_ROLES:
+                ref = f"@e{self.ref_counter}"
+                self.ref_counter += 1
+
+                # Get index for .nth()
+                current_frame_counters = self.role_name_counters.setdefault(
+                    frame_id, Counter()
+                )
+                index = current_frame_counters[(role, name)]
+                current_frame_counters[(role, name)] += 1
+
+                parsed_node["ref"] = ref
+                self.mappings[ref] = {
+                    "role": role,
+                    "name": name,
+                    "index": index,
+                    "frame_id": frame_id,
+                }
+
+            # Depth-first: process children (nested in YAML)
+            if "raw_children" in parsed_node:
+                parsed_node["children"] = self._walk(
+                    parsed_node.pop("raw_children"), frame_id, frames
+                )
+
+            # Stitch iframes (also acts like children)
+            if role == "iframe":
+                # Strategy:
+                # 1. Try by name if name is provided in snapshot
+                # 2. Try by index in current frame: "iframe_N" where N is encounter index
+
+                target_frame_id = None
+                if name and name in frames:
+                    target_frame_id = name
+                else:
+                    # Positional lookup: iframe_0, iframe_1, etc.
+                    idx = self.iframe_counters[frame_id]
+                    self.iframe_counters[frame_id] += 1
+
+                    pos_name = f"iframe_{idx}"
+                    if pos_name in frames:
+                        target_frame_id = pos_name
+
+                if target_frame_id:
+                    frame_yaml = frames[target_frame_id]
+                    frame_data = yaml.safe_load(frame_yaml)
+                    if frame_data:
+                        if not isinstance(frame_data, (list, dict)):
+                            raise ValueError(
+                                f"Unexpected frame YAML structure: {type(frame_data).__name__}"
+                            )
+                        if not isinstance(frame_data, list):
+                            frame_data = [frame_data]
+
+                        if target_frame_id not in self.role_name_counters:
+                            self.role_name_counters[target_frame_id] = Counter()
+
+                        parsed_node["children"] = self._walk(
+                            frame_data, target_frame_id, frames
+                        )
+
+            result.append(parsed_node)
+        return result
+```
+
+## Command Line Interface (CLI)
+
+The CLI is built with `Typer` and provides a set of commands that map directly to `BrowserDriver` actions. Most interaction commands (`click`, `type`, `fill`) share a common execution path via `_execute_interaction`.
+
+The CLI also handles session persistence for the URL, allowing the agent to perform a `navigate` command and then follow up with `click` or `snapshot` without specifying the URL again.
+
+```bash
+sed -n '62,131p' src/byp/cli/main.py
+```
+
+```output
+@app.command()
+def navigate(
+    url: str = typer.Argument(..., help="Target URL to navigate to"),
+    session: str = typer.Option(
+        "default", "--session", "-s", help="Session name for persistence"
+    ),
+    headless: bool = typer.Option(
+        True, "--headless/--headful", help="Run browser in headless mode"
+    ),
+    proxy: Optional[str] = typer.Option(
+        None, "--proxy", "-p", help="Proxy URL (scheme://[user:pass@]host:port)"
+    ),
+    json_mode: bool = typer.Option(False, "--json", help="Output as JSON"),
+    solve_captcha: bool = typer.Option(
+        False, "--solve-captcha", help="Attempt to solve captchas automatically"
+    ),
+    max_solve_time: int = typer.Option(
+        30, "--max-solve-time", help="Max time (s) for captcha solving"
+    ),
+) -> None:
+    """Navigate to a URL using the stealth engine."""
+    from byp.engine.driver import BrowserDriver
+
+    try:
+        driver = BrowserDriver(
+            session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
+        )
+        driver.launch(headless=headless)
+        with driver:
+            driver.navigate(url, max_solve_time=max_solve_time)
+            _save_last_url(session, url)
+            if driver.page:
+                title = driver.page.title()
+                final_url = driver.page.url
+                if json_mode:
+                    import sys
+
+                    sys.stdout.write(
+                        json.dumps(
+                            {"status": "success", "url": final_url, "title": title}
+                        )
+                        + "\n"
+                    )
+                else:
+                    console.print(f"[green]✓ Navigated to {url}[/green]")
+                    console.print(f"Title: [bold]{title}[/bold]")
+                    console.print(f"Final URL: {final_url}")
+            else:
+                if json_mode:
+                    console.print(
+                        json.dumps(
+                            {
+                                "status": "error",
+                                "message": "Navigation succeeded but page was lost",
+                            }
+                        )
+                    )
+                else:
+                    console.print("[red]Navigation succeeded but page was lost[/red]")
+                raise typer.Exit(code=1)
+    except typer.Exit:
+        raise
+    except Exception as e:
+        if json_mode:
+            import sys
+
+            sys.stdout.write(json.dumps({"status": "error", "message": str(e)}) + "\n")
+        else:
+            console.print(f"[red]Navigation failed: {e}[/red]")
+        raise typer.Exit(code=1)
+```
+
+```bash
+sed -n '363,408p' src/byp/cli/main.py
+```
+
+```output
+def _execute_interaction(
+    ref: str,
+    action: str,
+    session: str,
+    json_mode: bool,
+    text_arg: Optional[str] = None,
+    headless: bool = True,
+    proxy: Optional[str] = None,
+    solve_captcha: bool = False,
+    max_solve_time: int = 30,
+) -> None:
+    from byp.engine.driver import BrowserDriver
+
+    try:
+        driver = BrowserDriver(
+            session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
+        )
+        driver.launch(headless=headless)
+        with driver:
+            target_url = _get_last_url(session)
+            if target_url:
+                driver.navigate(target_url, max_solve_time=max_solve_time)
+            if text_arg is not None:
+                driver.execute_action(
+                    ref, action, value=text_arg, max_solve_time=max_solve_time
+                )
+            else:
+                driver.execute_action(ref, action, max_solve_time=max_solve_time)
+
+            if driver.page:
+                _save_last_url(session, driver.page.url)
+
+            if json_mode:
+                import sys
+
+                sys.stdout.write(json.dumps({"status": "success"}) + "\n")
+            else:
+                console.print("[green]✓ Action successful[/green]")
+    except Exception as e:
+        if json_mode:
+            import sys
+
+            sys.stdout.write(json.dumps({"status": "error", "message": str(e)}) + "\n")
+        else:
+            console.print(f"[red]Error: {e}[/red]")
+        raise typer.Exit(code=1)
+```
+
+### Stealth Verification: `EnginePatcher`
+
+`EnginePatcher` provides a simple consistency check for the User-Agent. It verifies that the User-Agent string accessible via JavaScript (`navigator.userAgent`) is not empty and doesn't contain the word "Headless", which is a common tell for automated browsers.
+
+```bash
+cat src/byp/engine/patcher.py
+```
+
+```output
+import logging
+from playwright.sync_api import Page
+
+logger = logging.getLogger(__name__)
+
+
+class EnginePatcher:
+    """Verifies browser state and consistency."""
+
+    @staticmethod
+    def check_ua_consistency(page: Page) -> bool:
+        """
+        Compares navigator.userAgent with engine metadata.
+        In Camoufox, these should be consistent by default.
+        """
+        try:
+            # Get User-Agent from JavaScript
+            js_ua = page.evaluate("navigator.userAgent")
+
+            # Get User-Agent from network headers (if possible, but evaluate is the standard check)
+            # Camoufox patches ensure these match.
+            logger.debug(f"Current User-Agent: {js_ua}")
+
+            # Basic consistency check: ensures UA is not empty and doesn't contain "Headless"
+            # (unless explicitly allowed, but Camoufox should hide this)
+            if not js_ua or "Headless" in js_ua:
+                logger.warning("Inconsistent or suspicious User-Agent detected")
+                return False
+
+            return True
+        except Exception as e:
+            logger.error(f"Consistency check failed: {e}")
+            return False
+```
