@@ -75,6 +75,9 @@ def navigate(
     solve_captcha: bool = typer.Option(
         False, "--solve-captcha", help="Attempt to solve captchas automatically"
     ),
+    max_solve_time: int = typer.Option(
+        30, "--max-solve-time", help="Max time (s) for captcha solving"
+    ),
 ) -> None:
     """Navigate to a URL using the stealth engine."""
     from byp.engine.driver import BrowserDriver
@@ -85,7 +88,7 @@ def navigate(
         )
         driver.launch(headless=headless)
         with driver:
-            driver.navigate(url)
+            driver.navigate(url, max_solve_time=max_solve_time)
             _save_last_url(session, url)
             if driver.page:
                 title = driver.page.title()
@@ -146,6 +149,9 @@ def snapshot(
     solve_captcha: bool = typer.Option(
         False, "--solve-captcha", help="Attempt to solve captchas automatically"
     ),
+    max_solve_time: int = typer.Option(
+        30, "--max-solve-time", help="Max time (s) for captcha solving"
+    ),
 ) -> None:
     """Capture the accessibility tree of the current page."""
     from byp.engine.driver import BrowserDriver
@@ -160,7 +166,7 @@ def snapshot(
             # Re-navigate to last URL if available, or use --url
             target_url = url or _get_last_url(session)
             if target_url:
-                driver.navigate(target_url)
+                driver.navigate(target_url, max_solve_time=max_solve_time)
             result = driver.get_snapshot()
             if json_mode:
                 # Use sys.stdout.write to bypass Rich console markup
@@ -206,6 +212,9 @@ def screenshot(
     solve_captcha: bool = typer.Option(
         False, "--solve-captcha", help="Attempt to solve captchas automatically"
     ),
+    max_solve_time: int = typer.Option(
+        30, "--max-solve-time", help="Max time (s) for captcha solving"
+    ),
 ) -> None:
     """Capture a screenshot of the current page."""
     from byp.engine.driver import BrowserDriver
@@ -218,7 +227,7 @@ def screenshot(
         with driver:
             target_url = url or _get_last_url(session)
             if target_url:
-                driver.navigate(target_url)
+                driver.navigate(target_url, max_solve_time=max_solve_time)
             image_bytes = driver.get_screenshot(path=path, quality=quality, scale=scale)
 
             if path:
@@ -264,6 +273,9 @@ def click(
     solve_captcha: bool = typer.Option(
         False, "--solve-captcha", help="Attempt to solve captchas automatically"
     ),
+    max_solve_time: int = typer.Option(
+        30, "--max-solve-time", help="Max time (s) for captcha solving"
+    ),
 ) -> None:
     """Click on an element."""
     _execute_interaction(
@@ -274,6 +286,7 @@ def click(
         headless=headless,
         proxy=proxy,
         solve_captcha=solve_captcha,
+        max_solve_time=max_solve_time,
     )
 
 
@@ -294,6 +307,9 @@ def type(
     solve_captcha: bool = typer.Option(
         False, "--solve-captcha", help="Attempt to solve captchas automatically"
     ),
+    max_solve_time: int = typer.Option(
+        30, "--max-solve-time", help="Max time (s) for captcha solving"
+    ),
 ) -> None:
     """Type text into an element."""
     _execute_interaction(
@@ -305,6 +321,7 @@ def type(
         headless=headless,
         proxy=proxy,
         solve_captcha=solve_captcha,
+        max_solve_time=max_solve_time,
     )
 
 
@@ -325,6 +342,9 @@ def fill(
     solve_captcha: bool = typer.Option(
         False, "--solve-captcha", help="Attempt to solve captchas automatically"
     ),
+    max_solve_time: int = typer.Option(
+        30, "--max-solve-time", help="Max time (s) for captcha solving"
+    ),
 ) -> None:
     """Fill an element with text."""
     _execute_interaction(
@@ -336,6 +356,7 @@ def fill(
         headless=headless,
         proxy=proxy,
         solve_captcha=solve_captcha,
+        max_solve_time=max_solve_time,
     )
 
 
@@ -348,6 +369,7 @@ def _execute_interaction(
     headless: bool = True,
     proxy: Optional[str] = None,
     solve_captcha: bool = False,
+    max_solve_time: int = 30,
 ) -> None:
     from byp.engine.driver import BrowserDriver
 
@@ -359,11 +381,13 @@ def _execute_interaction(
         with driver:
             target_url = _get_last_url(session)
             if target_url:
-                driver.navigate(target_url)
+                driver.navigate(target_url, max_solve_time=max_solve_time)
             if text_arg is not None:
-                driver.execute_action(ref, action, value=text_arg)
+                driver.execute_action(
+                    ref, action, value=text_arg, max_solve_time=max_solve_time
+                )
             else:
-                driver.execute_action(ref, action)
+                driver.execute_action(ref, action, max_solve_time=max_solve_time)
 
             if driver.page:
                 _save_last_url(session, driver.page.url)
