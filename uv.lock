@@ -72,6 +72,7 @@ name = "byp"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "anyio" },
     { name = "camoufox" },
     { name = "orjson" },
     { name = "platformdirs" },
@@ -92,6 +93,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "anyio", specifier = ">=4.13.0" },
     { name = "camoufox", specifier = ">=0.4.11" },
     { name = "orjson", specifier = ">=3.10.15" },
     { name = "platformdirs", specifier = ">=4.9.6" },

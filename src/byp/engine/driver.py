@@ -1,9 +1,14 @@
-import asyncio
 import logging
 import orjson
 import time
 from pathlib import Path
-from playwright.sync_api import Page, BrowserContext, Frame, FrameLocator, BrowserContext as PWBrowserContext
+from playwright.sync_api import (
+    Page,
+    BrowserContext,
+    Frame,
+    FrameLocator,
+    BrowserContext as PWBrowserContext,
+)
 from typing import Optional, Any, Union
 from playwright_captcha import ClickSolver, FrameworkType  # type: ignore[import-untyped]
 
@@ -56,7 +61,9 @@ class BrowserDriver:
         firefox_user_prefs = {}
         if self.proxy_config:
             server = self.proxy_config.get("server", "")
-            if isinstance(server, str) and (self.proxy_config.get("remote_dns") or server.startswith("socks")):
+            if isinstance(server, str) and (
+                self.proxy_config.get("remote_dns") or server.startswith("socks")
+            ):
                 firefox_user_prefs["network.proxy.socks_remote_dns"] = True
 
         self.browser = Camoufox(  # type: ignore[no-untyped-call]
@@ -81,7 +88,9 @@ class BrowserDriver:
                     self.page,
                 )
         else:
-            raise RuntimeError(f"Failed to initialize persistent browser context. Got {type(result)}")
+            raise RuntimeError(
+                f"Failed to initialize persistent browser context. Got {type(result)}"
+            )
 
     def navigate(self, url: str) -> None:
         """Navigates to the specified URL and waits for DOM content to load."""
@@ -187,7 +196,9 @@ class BrowserDriver:
             if quality is not None:
                 kwargs["quality"] = quality
         elif quality is not None:
-            logger.warning("Quality parameter only applies to jpeg screenshots. Ignoring.")
+            logger.warning(
+                "Quality parameter only applies to jpeg screenshots. Ignoring."
+            )
 
         screenshot_bytes = self.page.screenshot(**kwargs)
         if path:
@@ -266,7 +277,9 @@ class BrowserDriver:
                 )
         if hasattr(locator, "is_visible") and callable(locator.is_visible):
             if not locator.is_visible():
-                raise RuntimeError(f"Staleness check failed: element {ref} is not visible")
+                raise RuntimeError(
+                    f"Staleness check failed: element {ref} is not visible"
+                )
 
         # 5. Execute action
         logger.info(

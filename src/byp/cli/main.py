@@ -182,29 +182,19 @@ def snapshot(
 @app.command()
 def screenshot(
     session: str = typer.Option(
-        \"default\", \"--session\", \"-s\", help=\"Session name for persistence\"
+        "default", "--session", "-s", help="Session name for persistence"
     ),
-    url: Optional[str] = typer.Option(
-        None, \"--url\", \"-u\", help=\"URL to navigate to before screenshotting\"
-    ),
-    path: Optional[Path] = typer.Option(
-        None, \"--path\", \"-p\", help=\"Path to save the screenshot\"
-    ),
-    quality: Optional[int] = typer.Option(
-        None, \"--quality\", \"-q\", help=\"Screenshot quality (0-100), applies only to jpeg\"
-    ),
-    scale: str = typer.Option(
-        \"css\", \"--scale\", help=\"Screenshot scale: 'css' or 'device'\"
-    ),
-    headless: bool = typer.Option(
-        True, \"--headless/--headful\", help=\"Run browser in headless mode\"
-    ),
-
     url: Optional[str] = typer.Option(
         None, "--url", "-u", help="URL to navigate to before screenshotting"
     ),
     path: Optional[Path] = typer.Option(
-        None, "--path", "-p", help="Path to save the screenshot"
+        None, "--path", help="Path to save the screenshot"
+    ),
+    quality: Optional[int] = typer.Option(
+        None, "--quality", "-q", help="Screenshot quality (0-100), applies only to jpeg"
+    ),
+    scale: str = typer.Option(
+        "css", "--scale", help="Screenshot scale: 'css' or 'device'"
     ),
     headless: bool = typer.Option(
         True, "--headless/--headful", help="Run browser in headless mode"

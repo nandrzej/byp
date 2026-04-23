@@ -65,7 +65,7 @@ class SessionManager:
     def set_config(self, key: str, value: Any) -> None:
         """Updates a configuration key and persists to config.json."""
         config_file = self.get_path() / "config.json"
-        
+
         # Ensure file exists so we can lock it
         if not config_file.exists():
             config_file.write_bytes(orjson.dumps({}))
@@ -74,14 +74,14 @@ class SessionManager:
             try:
                 # Exclusive lock, blocking
                 fcntl.flock(f.fileno(), fcntl.LOCK_EX)
-                
+
                 # Read
                 content = f.read()
                 config = orjson.loads(content) if content else {}
-                
+
                 # Modify
                 config[key] = value
-                
+
                 # Write
                 f.seek(0)
                 f.truncate()

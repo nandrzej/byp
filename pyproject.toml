@@ -5,6 +5,7 @@ description = "Stability and stealth for browser automation"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "anyio>=4.13.0",
     "camoufox>=0.4.11",
     "orjson>=3.10.15",
     "platformdirs>=4.9.6",
