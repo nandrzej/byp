@@ -1,8 +1,9 @@
+import asyncio
 import logging
 import orjson
 import time
 from pathlib import Path
-from playwright.sync_api import Page, BrowserContext, Frame, FrameLocator
+from playwright.sync_api import Page, BrowserContext, Frame, FrameLocator, BrowserContext as PWBrowserContext
 from typing import Optional, Any, Union
 from playwright_captcha import ClickSolver, FrameworkType  # type: ignore[import-untyped]
 
@@ -70,7 +71,7 @@ class BrowserDriver:
         # Start the context
         # When persistent_context=True, Camoufox.__enter__ returns a BrowserContext
         result = self.browser.__enter__()
-        if isinstance(result, BrowserContext):
+        if isinstance(result, (BrowserContext, PWBrowserContext)):
             self.context = result
             self.page = self.context.new_page()
 
@@ -80,7 +81,7 @@ class BrowserDriver:
                     self.page,
                 )
         else:
-            raise RuntimeError("Failed to initialize persistent browser context")
+            raise RuntimeError(f"Failed to initialize persistent browser context. Got {type(result)}")
 
     def navigate(self, url: str) -> None:
         """Navigates to the specified URL and waits for DOM content to load."""
@@ -108,6 +109,7 @@ class BrowserDriver:
         if not self.page:
             raise RuntimeError("Browser not launched. Call launch() first.")
 
+        self.wait_for_stable_dom()
         logger.debug("Capturing accessibility snapshot")
 
         main_snapshot = self.page.locator("html").aria_snapshot(timeout=timeout)
@@ -256,12 +258,15 @@ class BrowserDriver:
         locator = target.get_by_role(node["role"], name=node["name"]).nth(node["index"])
 
         # Staleness check
-        if locator.count() != 1:
-            raise RuntimeError(
-                f"Staleness check failed: element count is {locator.count()}, expected 1 for {ref}"
-            )
-        if not locator.is_visible():
-            raise RuntimeError(f"Staleness check failed: element {ref} is not visible")
+        if hasattr(locator, "count") and callable(locator.count):
+            count = locator.count()
+            if count != 1:
+                raise RuntimeError(
+                    f"Staleness check failed: element count is {count}, expected 1 for {ref}"
+                )
+        if hasattr(locator, "is_visible") and callable(locator.is_visible):
+            if not locator.is_visible():
+                raise RuntimeError(f"Staleness check failed: element {ref} is not visible")
 
         # 5. Execute action
         logger.info(
@@ -290,7 +295,30 @@ class BrowserDriver:
             # Ignore timeout if page didn't navigate
             pass
 
+        self.wait_for_stable_dom()
         self._solve_pending_captchas()
+
+    def wait_for_stable_dom(self, timeout: int = 5000, interval: int = 500) -> None:
+        """Waits until the accessibility tree is stable."""
+        if not self.page:
+            return
+
+        start_time = time.time()
+        last_tree = None
+
+        while time.time() - start_time < (timeout / 1000.0):
+            try:
+                current_tree = self.page.locator("html").aria_snapshot()
+                if current_tree == last_tree:
+                    logger.debug("DOM tree stable")
+                    return
+                last_tree = current_tree
+                time.sleep(interval / 1000.0)
+            except Exception:
+                # Page might be navigating or inaccessible
+                time.sleep(interval / 1000.0)
+
+        logger.warning(f"DOM stability wait timed out after {timeout}ms")
 
     def _solve_pending_captchas(self) -> None:
         """Detects and solves captchas if integrated."""
@@ -298,15 +326,16 @@ class BrowserDriver:
             return
 
         try:
-            # playwright-captcha is ASYNC only. We are using sync Playwright/Camoufox.
-            # We MUST run the async solver in a way that works with our sync driver.
-            # Since we are already in a sync context (e.g., navigate()), we can use
-            # asyncio.run() if no loop is running, or a similar bridge.
-            # However, Playwright sync doesn't like being mixed with asyncio.
-            
-            # For now, we stub this until we decide on the best sync/async bridge
-            # or find/build a sync wrapper for playwright-captcha.
-            logger.debug("Automatic captcha solving requested but playwright-captcha is async-only. Skipping.")
+            import anyio
+
+            async def solve_task():
+                if self.captcha_solver:
+                    return await self.captcha_solver.solve()
+                return None
+
+            result = anyio.from_thread.run(solve_task)
+            if result:
+                logger.info(f"Captcha solving result: {result}")
         except Exception as e:
             logger.debug(f"Captcha solving attempted but failed or timed out: {e}")
 
