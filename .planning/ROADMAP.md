@@ -65,23 +65,28 @@
 - [x] 04-02-PLAN.md — CLI captcha toggle
 
 ### Phase 5: Agent Runtime Optimization
-**Goal**: Address tech debt and performance bottlenecks in the agent interaction pipeline.
-**Depends on**: Phase 2
+**Goal**: Address tech debt, performance bottlenecks, and reliability gaps in the agent interaction pipeline.
+**Depends on**: Phase 2, Phase 4
 **Requirements**: ACT-01, VIS-03
 **Gap Closure**: Resolves Playwright deprecations, stale snapshot risks, and memory inefficiencies.
 **Success Criteria**:
-1. `locator.press_sequentially` used instead of `type`.
-2. Snapshot staleness check implemented and verified.
-3. `get_screenshot` optimized for memory usage.
+1. `locator.press_sequentially` used consistently instead of `type`.
+2. Snapshot staleness check implemented in `execute_action` to prevent wrong-element targeting.
+3. `get_screenshot` optimized with `quality` and `scale` parameters.
+4. `_solve_pending_captchas` implemented with a sync/async bridge for `playwright-captcha`.
+**Plans**: 2 plans
+- [ ] 05-01-PLAN.md — Performance and reliability optimizations
+- [ ] 05-02-PLAN.md — Async captcha bridge and final hardening
 
 ### Phase 6: Security & Validation (Nyquist)
 **Goal**: Ensure all completed phases meet Nyquist validation standards.
-**Depends on**: Phase 4, Phase 5
+**Depends on**: Phase 5
 **Requirements**: SESS-01, NAV-01, VIS-01, VIS-02
-**Gap Closure**: Generates missing VALIDATION.md files and satisfies compliance checks for Phase 1 and 2.
+**Gap Closure**: Generates missing VALIDATION.md files and satisfies compliance checks for all phases.
 **Success Criteria**:
-1. `VALIDATION.md` exists for Phase 1 and 2.
+1. `VALIDATION.md` exists for all phases.
 2. `gsd-validate-phase` returns PASS for all requirements.
+3. Documentation updated with optimization findings.
 
 ## Progress Table
 
@@ -91,5 +96,5 @@
 | 2. Agent Interaction | 3/3 | Completed | 2026-04-22 |
 | 3. Hardening & Gap Closure | 2/2 | Completed | 2026-04-23 |
 | 4. Automation & Hardening | 2/2 | Completed | 2026-04-23 |
-| 5. Agent Runtime Optimization | 0/1 | Not started | - |
+| 5. Agent Runtime Optimization | 0/2 | Not started | - |
 | 6. Security & Validation (Nyquist) | 0/1 | Not started | - |

@@ -21,19 +21,19 @@ progress:
 
 ## Current Position
 
-Phase: 04-automation-hardening — COMPLETED
-Plan: 02 of 02
+Phase: 05-agent-runtime-optimization — NOT STARTED
+Plan: 00 of 02
 
-- **Phase**: 04
-- **Plan**: 04-01, 04-02
-- **Status**: Completed
-- **Progress**: [██████████] 100%
+- **Phase**: 05
+- **Plan**: 05-01, 05-02
+- **Status**: Not Started
+- **Progress**: [----------] 0%
 
 ## Performance Metrics
 
 - **Build Status**: Passing
 - **Test Coverage**: 100% (Phase 1 & 2 features)
-- **LOC**: ~500 (Target < 1,000)
+- **LOC**: ~650 (Target < 1,000)
 
 ## Accumulated Context
 
@@ -44,12 +44,16 @@ Plan: 02 of 02
 - **Typer CLI**: Functional interface with `navigate`, `click`, `snapshot`, etc.
 - **Stable Labeling**: `@eN` references implemented for agent interaction (Phase 2).
 - **Proxy Persistence**: Designed `config.json` persistence for SessionManager (Phase 3).
+- **Captcha Solving**: Integrated `playwright-captcha` (stubbed bridge in Phase 4).
 
 ### Todos
 
-- [ ] Implement proxy persistence in SessionManager.
-- [ ] Hardened BrowserDriver with DNS leak protection.
-- [ ] Add --headful toggle to CLI.
+- [x] Implement proxy persistence in SessionManager.
+- [x] Hardened BrowserDriver with DNS leak protection.
+- [x] Add --headful toggle to CLI.
+- [ ] Implement snapshot staleness check (Phase 5).
+- [ ] Optimize screenshot memory usage (Phase 5).
+- [ ] Implement sync/async bridge for captcha solving (Phase 5).
 
 ### Blockers
 
@@ -57,7 +61,7 @@ Plan: 02 of 02
 
 ## Session Continuity
 
-- **Last Action**: Phase 2 verified; 02-VERIFICATION.md created.
-- **Next Step**: Execute Phase 3 (Stealth & Persistence Hardening).
+- **Last Action**: Phase 4 completed; 04-VERIFICATION.md created.
+- **Next Step**: Execute Phase 5 (Agent Runtime Optimization).
 
-**Planned Phase:** 3 (Stealth & Persistence Hardening) — 2 plans — 2026-04-22T10:00:00.000Z
+**Planned Phase:** 5 (Agent Runtime Optimization) — 2 plans — 2026-04-23T15:00:00.000Z
