@@ -1,5 +1,6 @@
 import logging
 import orjson
+import time
 from pathlib import Path
 from playwright.sync_api import Page, BrowserContext, Frame, FrameLocator
 from typing import Optional, Any, Union
@@ -143,6 +144,7 @@ class BrowserDriver:
 
         processor = AriaTreeProcessor()
         result = processor.process(main_snapshot, frames=frames_snapshots)
+        result["timestamp"] = time.time()
 
         # Save to last_snapshot.json in session directory
         session_path = self.session_manager.get_path()
@@ -229,6 +231,14 @@ class BrowserDriver:
         # 4. Construct locator
         # We use get_by_role(role, name=name).nth(node["index"])
         locator = target.get_by_role(node["role"], name=node["name"]).nth(node["index"])
+
+        # Staleness check
+        if locator.count() != 1:
+            raise RuntimeError(
+                f"Staleness check failed: element count is {locator.count()}, expected 1 for {ref}"
+            )
+        if not locator.is_visible():
+            raise RuntimeError(f"Staleness check failed: element {ref} is not visible")
 
         # 5. Execute action
         logger.info(
