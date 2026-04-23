@@ -35,6 +35,6 @@ class TelemetryManager:
             try:
                 # Exclusive lock for appending
                 fcntl.flock(f.fileno(), fcntl.LOCK_EX)
-                f.write(orjson.dumps(event) + b"\n")
+                f.write(orjson.dumps(event, default=str) + b"\n")
             finally:
                 fcntl.flock(f.fileno(), fcntl.LOCK_UN)
