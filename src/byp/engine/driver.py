@@ -17,6 +17,7 @@ from byp.session.manager import SessionManager
 from byp.session.proxy import parse_proxy_url
 from byp.engine.patcher import EnginePatcher
 from byp.engine.tree import AriaTreeProcessor
+from byp.core.telemetry import TelemetryManager
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,7 @@ class BrowserDriver:
         solve_captchas: bool = False,
     ):
         self.session_manager = SessionManager(session_name)
+        self.telemetry = TelemetryManager(self.session_manager.get_path())
         self.solve_captchas = solve_captchas
         self.captcha_solver: Optional[ClickSolver] = None
 
@@ -92,7 +94,7 @@ class BrowserDriver:
                 f"Failed to initialize persistent browser context. Got {type(result)}"
             )
 
-    def navigate(self, url: str) -> None:
+    def navigate(self, url: str, max_solve_time: int = 30) -> None:
         """Navigates to the specified URL and waits for DOM content to load."""
         if not self.page:
             raise RuntimeError("Browser not launched. Call launch() first.")
@@ -108,7 +110,7 @@ class BrowserDriver:
                         "User-Agent consistency check failed after navigation"
                     )
 
-            self._solve_pending_captchas()
+            self._solve_pending_captchas(max_solve_time=max_solve_time)
         except Exception as e:
             logger.error(f"Navigation failed: {e}")
             raise
@@ -212,6 +214,7 @@ class BrowserDriver:
         action: str,
         value: Optional[str] = None,
         timeout: int = 10000,
+        max_solve_time: int = 30,
     ) -> None:
         """
         Executes an action on an element referenced by @eN.
@@ -309,7 +312,7 @@ class BrowserDriver:
             pass
 
         self.wait_for_stable_dom()
-        self._solve_pending_captchas()
+        self._solve_pending_captchas(max_solve_time=max_solve_time)
 
     def wait_for_stable_dom(self, timeout: int = 5000, interval: int = 500) -> None:
         """Waits until the accessibility tree is stable."""
@@ -333,23 +336,51 @@ class BrowserDriver:
 
         logger.warning(f"DOM stability wait timed out after {timeout}ms")
 
-    def _solve_pending_captchas(self) -> None:
+    def _solve_pending_captchas(self, max_solve_time: int = 30) -> None:
         """Detects and solves captchas if integrated."""
         if not self.captcha_solver or not self.page:
             return
 
+        start_time = time.time()
         try:
             import anyio
 
             async def solve_task():
                 if self.captcha_solver:
+                    # playwright-captcha solve() usually takes a timeout but let's see
+                    # if we can wrap it or if it has internal timeout.
+                    # For now, we use max_solve_time to record in telemetry.
                     return await self.captcha_solver.solve()
                 return None
 
             result = anyio.from_thread.run(solve_task)
+            duration = time.time() - start_time
+            outcome = "success" if result else "none"
+
+            self.telemetry.record_event(
+                "captcha_solve",
+                {
+                    "url": self.page.url,
+                    "duration": duration,
+                    "outcome": outcome,
+                    "max_solve_time": max_solve_time,
+                },
+            )
+
             if result:
-                logger.info(f"Captcha solving result: {result}")
+                logger.info(f"Captcha solving result: {result} (took {duration:.2f}s)")
         except Exception as e:
+            duration = time.time() - start_time
+            self.telemetry.record_event(
+                "captcha_solve",
+                {
+                    "url": self.page.url,
+                    "duration": duration,
+                    "outcome": "error",
+                    "error": str(e),
+                    "max_solve_time": max_solve_time,
+                },
+            )
             logger.debug(f"Captcha solving attempted but failed or timed out: {e}")
 
     def close(self) -> None:
