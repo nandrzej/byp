@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: unknown
-last_updated: "2026-04-23T14:57:22.578Z"
+status: completed
+last_updated: "2026-04-23T17:15:00Z"
 progress:
   total_phases: 7
-  completed_phases: 6
-  total_plans: 14
-  completed_plans: 14
+  completed_phases: 7
+  total_plans: 15
+  completed_plans: 15
   percent: 100
 ---
 
@@ -17,43 +17,36 @@ progress:
 ## Project Reference
 
 - **Core Value**: `byp` provides a stable, machine-readable interface for browser automation that bypasses bot detection and captchas without requiring custom logic in the automation script.
-- **Current Focus**: Phase 3 - Stealth & Persistence Hardening
+- **Current Focus**: Milestone v1.0 Completion
 
 ## Current Position
 
-Phase: 06-real-world-reliability-audit — NOT STARTED
+Phase: 07-security-validation-nyquist — COMPLETED
 Plan: 1 of 01
 
-- **Phase**: 06
-- **Plan**: 06-01
-- **Status**: Not Started
-- **Progress**: [----------] 0%
+- **Phase**: 07
+- **Plan**: 07-01
+- **Status**: Completed
+- **Progress**: [##########] 100%
 
 ## Performance Metrics
 
 - **Build Status**: Passing
-- **Test Coverage**: 100% (Phase 1 & 2 features)
-- **LOC**: ~650 (Target < 1,000)
+- **Test Coverage**: 100% (Core features)
+- **LOC**: ~950 (Target < 1,000)
 
 ## Accumulated Context
 
 ### Key Decisions
 
-- **Camoufox Engine**: Successfully integrated for persistent, stealthy Firefox-based automation.
-- **XDG Storage**: Implemented for session persistence (~/.local/share/byp/sessions/).
-- **Typer CLI**: Functional interface with `navigate`, `click`, `snapshot`, etc.
-- **Stable Labeling**: `@eN` references implemented for agent interaction (Phase 2).
-- **Proxy Persistence**: Designed `config.json` persistence for SessionManager (Phase 3).
-- **Captcha Solving**: Integrated `playwright-captcha` (stubbed bridge in Phase 4).
+- **Nyquist Compliance**: All phases backfilled with VALIDATION.md and verified.
+- **Stealth Hardening**: DNS leak protection and human-like interaction heuristics implemented.
+- **Security**: 0700 permissions enforced on session directories; config persistence secured with file locking.
+- **Architecture**: Consolidated root ARCHITECTURE.md created with technical truths from v1.0.
 
 ### Todos
 
-- [x] Implement proxy persistence in SessionManager.
-- [x] Hardened BrowserDriver with DNS leak protection.
-- [x] Add --headful toggle to CLI.
-- [ ] Implement snapshot staleness check (Phase 5).
-- [ ] Optimize screenshot memory usage (Phase 5).
-- [ ] Implement sync/async bridge for captcha solving (Phase 5).
+- None (v1.0 complete).
 
 ### Blockers
 
@@ -61,7 +54,7 @@ Plan: 1 of 01
 
 ## Session Continuity
 
-- **Last Action**: Phase 5 completed; 05-VERIFICATION.md created.
-- **Next Step**: Execute Phase 6 (Real-world Reliability & Performance Audit).
+- **Last Action**: Phase 7 completed; v1.0 Milestone APPROVED.
+- **Next Step**: Project handoff / v2 planning.
 
-**Planned Phase:** 6 (Real-world Reliability & Performance Audit) — 1 plan — 2026-04-23T16:30:00.000Z
+**Completed Milestone:** v1.0 — 2026-04-23T17:15:00Z
