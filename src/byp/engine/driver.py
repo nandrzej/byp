@@ -155,16 +155,39 @@ class BrowserDriver:
 
         return result
 
-    def get_screenshot(self, path: Optional[Path] = None) -> bytes:
+    def get_screenshot(
+        self,
+        path: Optional[Path] = None,
+        quality: Optional[int] = None,
+        scale: str = "css",
+    ) -> bytes:
         """
         Captures a screenshot of the current page.
 
-        Returns bytes regardless of whether path is provided.
+        Args:
+            path: Path to save the screenshot.
+            quality: Quality of the screenshot (0-100). Only applies to jpeg.
+            scale: Scale of the screenshot ("css" or "device").
+
+        Returns:
+            bytes regardless of whether path is provided.
         """
         if not self.page:
             raise RuntimeError("Browser not launched. Call launch() first.")
 
-        screenshot_bytes = self.page.screenshot()
+        screenshot_type = "png"
+        if path and path.suffix.lower() in [".jpg", ".jpeg"]:
+            screenshot_type = "jpeg"
+
+        kwargs: dict[str, Any] = {"scale": scale}
+        if screenshot_type == "jpeg":
+            kwargs["type"] = "jpeg"
+            if quality is not None:
+                kwargs["quality"] = quality
+        elif quality is not None:
+            logger.warning("Quality parameter only applies to jpeg screenshots. Ignoring.")
+
+        screenshot_bytes = self.page.screenshot(**kwargs)
         if path:
             path.write_bytes(screenshot_bytes)
 

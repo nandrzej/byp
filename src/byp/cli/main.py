@@ -182,8 +182,24 @@ def snapshot(
 @app.command()
 def screenshot(
     session: str = typer.Option(
-        "default", "--session", "-s", help="Session name for persistence"
+        \"default\", \"--session\", \"-s\", help=\"Session name for persistence\"
     ),
+    url: Optional[str] = typer.Option(
+        None, \"--url\", \"-u\", help=\"URL to navigate to before screenshotting\"
+    ),
+    path: Optional[Path] = typer.Option(
+        None, \"--path\", \"-p\", help=\"Path to save the screenshot\"
+    ),
+    quality: Optional[int] = typer.Option(
+        None, \"--quality\", \"-q\", help=\"Screenshot quality (0-100), applies only to jpeg\"
+    ),
+    scale: str = typer.Option(
+        \"css\", \"--scale\", help=\"Screenshot scale: 'css' or 'device'\"
+    ),
+    headless: bool = typer.Option(
+        True, \"--headless/--headful\", help=\"Run browser in headless mode\"
+    ),
+
     url: Optional[str] = typer.Option(
         None, "--url", "-u", help="URL to navigate to before screenshotting"
     ),
@@ -213,7 +229,7 @@ def screenshot(
             target_url = url or _get_last_url(session)
             if target_url:
                 driver.navigate(target_url)
-            image_bytes = driver.get_screenshot(path=path)
+            image_bytes = driver.get_screenshot(path=path, quality=quality, scale=scale)
 
             if path:
                 if json_mode:
