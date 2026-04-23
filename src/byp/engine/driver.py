@@ -19,6 +19,9 @@ from byp.engine.patcher import EnginePatcher
 from byp.engine.tree import AriaTreeProcessor
 from byp.core.telemetry import TelemetryManager
 
+import asyncio
+import anyio
+
 logger = logging.getLogger(__name__)
 
 
@@ -343,17 +346,68 @@ class BrowserDriver:
 
         start_time = time.time()
         try:
-            import anyio
+            from playwright_captcha import CaptchaType
 
-            async def solve_task():
-                if self.captcha_solver:
-                    # playwright-captcha solve() usually takes a timeout but let's see
-                    # if we can wrap it or if it has internal timeout.
-                    # For now, we use max_solve_time to record in telemetry.
-                    return await self.captcha_solver.solve()
-                return None
+            async def solve_task_runner():
+                if not self.captcha_solver or not self.page:
+                    return None
 
-            result = anyio.from_thread.run(solve_task)
+                # For ClickSolver, we need to specify what to solve.
+                # In this phase, we'll try to solve common ones: Cloudflare and reCAPTCHA.
+                results = []
+                for c_type in [
+                    CaptchaType.CLOUDFLARE_TURNSTILE,
+                    CaptchaType.RECAPTCHA_V2,
+                    CaptchaType.CLOUDFLARE_INTERSTITIAL,
+                ]:
+                    try:
+                        # solve_captcha(container, type)
+                        res = await self.captcha_solver.solve_captcha(self.page, c_type)
+                        if res:
+                            results.append((c_type, res))
+                    except Exception:
+                        continue
+                return results
+
+            # Camoufox sync API runs an event loop in the background.
+            # We must use that loop to run our coroutine.
+            try:
+                asyncio.get_running_loop()
+                # If we have a running loop (expected in Camoufox sync context),
+                # we must use a portal or a thread to run the coroutine in it.
+                # Since we are in the SAME thread as the loop, we can't use BlockingPortal
+                # easily without deadlock if we block.
+                # However, anyio.from_thread.run handles finding the right loop
+                # if called from a thread.
+
+                import threading
+
+                result_container = []
+                error_container = []
+
+                def in_thread():
+                    try:
+                        # anyio.run starts its own loop in THIS thread.
+                        # This avoids "Already running asyncio in this thread"
+                        # because this thread has no loop.
+                        res = anyio.run(solve_task_runner)
+                        result_container.append(res)
+                    except Exception as e:
+                        error_container.append(e)
+
+                t = threading.Thread(target=in_thread)
+                t.start()
+                t.join()
+
+                if error_container:
+                    raise error_container[0]
+                result = result_container[0] if result_container else None
+            except RuntimeError:
+                # No running loop.
+                result = anyio.run(solve_task_runner)
+
+            duration = time.time() - start_time
+
             duration = time.time() - start_time
             outcome = "success" if result else "none"
 
