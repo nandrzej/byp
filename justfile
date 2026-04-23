@@ -2,4 +2,4 @@
 check:
     uv run ruff check --fix .
     uv run mypy .
-    PYTHONPATH=. uv run pytest
+    PYTHONPATH=. uv run pytest -p no:anyio -p no:asyncio
