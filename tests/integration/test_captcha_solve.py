@@ -82,10 +82,10 @@ def test_solve_pending_captchas_called_on_action() -> None:
             ):
                 with patch("pathlib.Path.exists", return_value=True):
                     with patch.object(driver, "_solve_pending_captchas") as mock_solve:
-                        # Mock locator
-                        mock_page.get_by_role.return_value.nth.return_value = (
-                            MagicMock()
-                        )
+                        # Mock locator and count
+                        mock_element = MagicMock()
+                        mock_element.count.return_value = 1
+                        mock_page.get_by_role.return_value.nth.return_value = mock_element
 
                         driver.execute_action("@e1", "click")
                         # Should be called once in navigate (if called) and once after action.

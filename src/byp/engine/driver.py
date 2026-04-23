@@ -20,7 +20,6 @@ from byp.engine.tree import AriaTreeProcessor
 from byp.core.telemetry import TelemetryManager
 
 import asyncio
-import anyio
 
 logger = logging.getLogger(__name__)
 
@@ -381,6 +380,7 @@ class BrowserDriver:
                 # if called from a thread.
 
                 import threading
+                import anyio
 
                 result_container = []
                 error_container = []
@@ -404,6 +404,7 @@ class BrowserDriver:
                 result = result_container[0] if result_container else None
             except RuntimeError:
                 # No running loop.
+                import anyio
                 result = anyio.run(solve_task_runner)
 
             duration = time.time() - start_time

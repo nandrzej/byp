@@ -22,13 +22,13 @@ def test_captcha_solve_bridge():
             mock_solver = MagicMock()
             driver.captcha_solver = mock_solver
 
-            # Mock anyio.from_thread.run to simulate captcha solving
-            with patch("anyio.from_thread.run") as mock_run:
+            # Mock anyio.run to simulate captcha solving
+            with patch("anyio.run") as mock_run:
                 mock_run.return_value = {"status": "solved"}
 
                 driver._solve_pending_captchas()
 
-                # Verify anyio.from_thread.run was called
+                # Verify anyio.run was called
                 mock_run.assert_called_once()
 
 
