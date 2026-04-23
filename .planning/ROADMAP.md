@@ -5,8 +5,8 @@
 - [x] **Phase 2: Agent Interaction** - Accessibility Tree snapshots, stable `@eN` element mapping, and action orchestration.
 - [x] **Phase 3: Hardening & Gap Closure** - Resolve security vulnerabilities, state drift, and proxy leakage.
 - [x] **Phase 4: Automation & Hardening** - Integrated captcha solving and reliability improvements for agent pipelines.
-- [ ] **Phase 5: Agent Runtime Optimization** - Address tech debt and performance bottlenecks in the agent interaction pipeline.
-- [ ] **Phase 6: Real-world Reliability & Performance Audit** - Ensure production-grade reliability and speed on live challenge providers.
+- [x] **Phase 5: Agent Runtime Optimization** - Address tech debt and performance bottlenecks in the agent interaction pipeline.
+- [x] **Phase 6: Real-world Reliability & Performance Audit** - Ensure production-grade reliability and speed on live challenge providers.
 - [ ] **Phase 7: Security & Validation (Nyquist)** - Ensure all completed phases meet Nyquist validation standards.
 
 ## Phase Details
@@ -36,9 +36,9 @@
 4. User can capture a PNG screenshot of the current page state.
 5. All CLI commands support a `--json` flag for machine-readable output.
 **Plans**: 3 plans
-- [ ] 02-01-PLAN.md — Tree transformation and stable @eN mapping (Wave 1, TDD)
-- [ ] 02-02-PLAN.md — Driver extensions for vision and action execution (Wave 1)
-- [ ] 02-03-PLAN.md — CLI command implementation for agent interaction (Wave 2)
+- [x] 02-01-PLAN.md — Tree transformation and stable @eN mapping (Wave 1, TDD)
+- [x] 02-02-PLAN.md — Driver extensions for vision and action execution (Wave 1)
+- [x] 02-03-PLAN.md — CLI command implementation for agent interaction (Wave 2)
 
 ### Phase 3: Hardening & Gap Closure
 **Goal**: Resolve proxy leakage, security vulnerabilities, and state-drift gaps identified in the v1.0 audit.
@@ -90,7 +90,7 @@
 4. `06-PERFORMANCE_REPORT.md` generated with real-world success rates.
 **Plans**: 2 plans
 - [x] 06-01-PLAN.md — Performance audit and smoke suite implementation
-- [ ] 06-02-PLAN.md — Gap closure: Telemetry serialization and test stabilization (Wave 1)
+- [x] 06-02-PLAN.md — Gap closure: Telemetry serialization and test stabilization (Wave 1)
 
 ### Phase 7: Security & Validation (Nyquist)
 **Goal**: Ensure all completed phases meet Nyquist validation standards.
@@ -113,5 +113,5 @@
 | 3. Hardening & Gap Closure | 2/2 | Completed | 2026-04-23 |
 | 4. Automation & Hardening | 2/2 | Completed | 2026-04-23 |
 | 5. Agent Runtime Optimization | 2/2 | Completed | 2026-04-23 |
-| 6. Real-world Reliability & Performance Audit | 1/2 | In progress | - |
+| 6. Real-world Reliability & Performance Audit | 2/2 | Completed | 2026-04-23 |
 | 7. Security & Validation (Nyquist) | 0/1 | Not started | - |
