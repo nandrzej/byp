@@ -18,10 +18,12 @@
 ### Agent Vision (Snapshots)
 - [ ] **VIS-01**: User can capture Accessibility Tree snapshots for AI consumption.
 - [ ] **VIS-02**: User can label interactive elements with stable `@eN` references.
-- [ ] **VIS-03**: User can capture screen images (PNG) of the current page.
+- [x] **VIS-03
+**: User can capture screen images (PNG) of the current page.
 
 ### Action Orchestration
-- [ ] **ACT-01**: User can perform basic actions (`click`, `type`, `fill`, `hover`) using `@eN` refs.
+- [x] **ACT-01
+**: User can perform basic actions (`click`, `type`, `fill`, `hover`) using `@eN` refs.
 - [x] **ACT-02
 **: Automatic captcha/challenge solving (Turnstile, reCAPTCHA) during navigation and actions.
 - [ ] **ACT-03**: Machine-readable JSON output for all commands via `--json` flag.
