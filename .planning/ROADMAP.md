@@ -101,8 +101,9 @@
 1. `VALIDATION.md` exists for all phases.
 2. `gsd-validate-phase` returns PASS for all requirements.
 3. Documentation updated with optimization findings.
-**Plans**: 1 plan
+**Plans:** 2 plans
 - [x] 07-01-PLAN.md — Final security audit and validation suite
+- [ ] 07-02-PLAN.md — Validation gap closure and test stabilization (Wave 2)
 
 ## Progress Table
 
