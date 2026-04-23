@@ -3,6 +3,7 @@ import orjson
 from pathlib import Path
 from playwright.sync_api import Page, BrowserContext, Frame, FrameLocator
 from typing import Optional, Any, Union
+from playwright_captcha import ClickSolver, FrameworkType  # type: ignore[import-untyped]
 
 from camoufox.sync_api import Camoufox
 from byp.session.manager import SessionManager
@@ -21,8 +22,11 @@ class BrowserDriver:
         session_name: str,
         proxy_url: Optional[str] = None,
         warn_inconsistent: bool = True,
+        solve_captchas: bool = False,
     ):
         self.session_manager = SessionManager(session_name)
+        self.solve_captchas = solve_captchas
+        self.captcha_solver: Optional[ClickSolver] = None
 
         # Proxy Integration pattern: Inherit from session or override and persist
         if proxy_url is None:
@@ -68,6 +72,12 @@ class BrowserDriver:
         if isinstance(result, BrowserContext):
             self.context = result
             self.page = self.context.new_page()
+
+            if self.solve_captchas:
+                self.captcha_solver = ClickSolver(
+                    FrameworkType.CAMOUFOX,
+                    self.page,
+                )
         else:
             raise RuntimeError("Failed to initialize persistent browser context")
 
@@ -86,6 +96,8 @@ class BrowserDriver:
                     logger.warning(
                         "User-Agent consistency check failed after navigation"
                     )
+
+            self._solve_pending_captchas()
         except Exception as e:
             logger.error(f"Navigation failed: {e}")
             raise
@@ -244,6 +256,26 @@ class BrowserDriver:
         except Exception:
             # Ignore timeout if page didn't navigate
             pass
+
+        self._solve_pending_captchas()
+
+    def _solve_pending_captchas(self) -> None:
+        """Detects and solves captchas if integrated."""
+        if not self.captcha_solver or not self.page:
+            return
+
+        try:
+            # playwright-captcha is ASYNC only. We are using sync Playwright/Camoufox.
+            # We MUST run the async solver in a way that works with our sync driver.
+            # Since we are already in a sync context (e.g., navigate()), we can use
+            # asyncio.run() if no loop is running, or a similar bridge.
+            # However, Playwright sync doesn't like being mixed with asyncio.
+            
+            # For now, we stub this until we decide on the best sync/async bridge
+            # or find/build a sync wrapper for playwright-captcha.
+            logger.debug("Automatic captcha solving requested but playwright-captcha is async-only. Skipping.")
+        except Exception as e:
+            logger.debug(f"Captcha solving attempted but failed or timed out: {e}")
 
     def close(self) -> None:
         """Closes the browser and context."""
