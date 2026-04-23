@@ -3,8 +3,8 @@
 ## Phases
 - [x] **Phase 1: Foundation & Stealth** - Core runtime, XDG session persistence, and stealth navigation engine.
 - [x] **Phase 2: Agent Interaction** - Accessibility Tree snapshots, stable `@eN` element mapping, and action orchestration.
-- [ ] **Phase 3: Hardening & Gap Closure** - Resolve security vulnerabilities, state drift, and proxy leakage.
-- [ ] **Phase 4: Automation & Hardening** - Integrated captcha solving and reliability improvements for agent pipelines.
+- [x] **Phase 3: Hardening & Gap Closure** - Resolve security vulnerabilities, state drift, and proxy leakage.
+- [x] **Phase 4: Automation & Hardening** - Integrated captcha solving and reliability improvements for agent pipelines.
 - [ ] **Phase 5: Agent Runtime Optimization** - Address tech debt and performance bottlenecks in the agent interaction pipeline.
 - [ ] **Phase 6: Security & Validation (Nyquist)** - Ensure all completed phases meet Nyquist validation standards.
 
@@ -50,8 +50,8 @@
 3. `execute_action` verifies page state hasn't changed since last snapshot.
 4. CLI updates `last_url.txt` after actions to prevent navigation drift.
 **Plans**: 2 plans
-- [ ] 03-01-PLAN.md — Session hardening and proxy normalization
-- [ ] 03-02-PLAN.md — CLI state synchronization and security fixes
+- [x] 03-01-PLAN.md — Session hardening and proxy normalization
+- [x] 03-02-PLAN.md — CLI state synchronization and security fixes
 
 ### Phase 4: Automation & Hardening
 **Goal**: Integrate automatic challenge solving and finalize the CLI for production-grade agent workflows.
@@ -61,8 +61,8 @@
 1. Common challenges (Turnstile, reCAPTCHA) are detected and solved automatically during navigation or action execution.
 2. CLI handles solve failures or timeouts with descriptive error codes in JSON output.
 **Plans**: 2 plans
-- [ ] 04-01-PLAN.md — Integrated captcha solving
-- [ ] 04-02-PLAN.md — CLI captcha toggle
+- [x] 04-01-PLAN.md — Integrated captcha solving
+- [x] 04-02-PLAN.md — CLI captcha toggle
 
 ### Phase 5: Agent Runtime Optimization
 **Goal**: Address tech debt and performance bottlenecks in the agent interaction pipeline.
@@ -89,7 +89,7 @@
 |-------|----------------|--------|-----------|
 | 1. Foundation & Stealth | 3/3 | Completed | 2026-04-21 |
 | 2. Agent Interaction | 3/3 | Completed | 2026-04-22 |
-| 3. Stealth & Persistence Hardening | 0/2 | Planning complete | - |
-| 4. Automation & Hardening | 0/1 | Not started | - |
+| 3. Hardening & Gap Closure | 2/2 | Completed | 2026-04-23 |
+| 4. Automation & Hardening | 2/2 | Completed | 2026-04-23 |
 | 5. Agent Runtime Optimization | 0/1 | Not started | - |
 | 6. Security & Validation (Nyquist) | 0/1 | Not started | - |
