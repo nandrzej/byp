@@ -1,7 +1,5 @@
 # byp — Browser automation for AI agents
 
-> ⚠️ Work in progress. Core functionality works; some features (e.g. CAPTCHA solving) are not yet implemented.
-
 `byp` is a Python library and CLI that gives AI agents a reliable,
 bot-detection-resistant browser interface. Instead of raw HTML, agents get a
 structured accessibility tree they can reason over and act on — navigate, click,
@@ -37,9 +35,8 @@ Most browser automation libraries are built for humans writing test scripts.
 | Screenshot (bytes + file) | ✅ Working |
 | Persistent named sessions | ✅ Working |
 | Proxy support (HTTP/SOCKS5/SOCKS5h) | ✅ Working |
-| CAPTCHA solving (playwright-captcha) | 🚧 Planned |
-| Async API | 🚧 Planned |
-| MCP server mode | 🚧 Planned |
+| CAPTCHA solving (Cloudflare Turnstile + Interstitial) | ✅ Working |
+| Async API | ✅ Working |
 
 ---
 
