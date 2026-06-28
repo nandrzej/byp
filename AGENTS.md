@@ -64,7 +64,7 @@ Transform tasks verifiable goals:
 Strong criteria enable independent loop.
 
 
-# Domain Rules
+# Development Rules
 
 - Python: Look Before You Leap (LBYL).
 - Use `uv`
@@ -72,3 +72,9 @@ Strong criteria enable independent loop.
 1. Run the tests and address any issues
 2. run `ruff check --fix` (ALL rules exceot for conflicting, Google docstrings, 120 long lines), `ruff format` and `mypy` (with strict settings)
 3. Commit changes in atomic groups, write good git messsages, conssitent with the history
+
+# Domain rules
+
+This project aims to provide browser automation CLI designed for AI agents by using Camoufox and playwright-captcha. It should avoid any brittle dependencies and delegate as much as possible to these two libraries. 
+
+This project should be a thin layer on top of these two, as thin as possible while providing the browser automation CLI functionality. 
