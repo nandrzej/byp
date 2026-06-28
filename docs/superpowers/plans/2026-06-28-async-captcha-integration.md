@@ -647,3 +647,29 @@ git commit -m "chore: remove dead bridge code (final cleanup)"
 - `https://demo.turnstile.workers.dev` may go down → fallback to `https://nopecha.com/demo/turnstile`, test asserts the post-challenge state with reasonable text matching, not pixel-level.
 - async test migration could miss a sync call → grep `tests/` for `driver.page.` after the rewrite, every match must be `await`-prefixed.
 - mypy strict may surface new errors in the async driver → fix root cause, don't `# type: ignore` without a comment explaining why.
+
+---
+
+## Implementation drift (post-merge)
+
+The following changes were made during implementation but were not
+enumerated in the steps above. Recording them here so future implementers
+know which decisions were made late and why.
+
+- **`pyproject.toml`: `[[tool.mypy.overrides]]` for `playwright_captcha.*`.**
+  `playwright_captcha` does not ship type stubs. `ignore_missing_imports`
+  is the standard escape hatch; per-use `# type: ignore` would be
+  noisier and more brittle.
+- **`justfile`: `ruff format --check` added; `pytest` deselects the
+  `network` marker (`-m "not network"`).** The PR's diff expanded the
+  test surface, and `ruff format --check` is the new gate. Network-only
+  tests (`test_turnstile_e2e.py`) are deselected so `just check` stays
+  fast and offline.
+- **`scripts/benchmark.py`: async port.** The benchmark loop was sync
+  in the original plan; implementation moved it to async to match the
+  driver.
+- **`driver.py` line 252: `count = await locator.count()`.** The plan
+  text (line 476 of the Phase 2 narrative) states `count = locator.count()`
+  is sync. This is **wrong** for `playwright.async_api` — `locator.count()`
+  is async and must be awaited. The implementation awaits it; this entry
+  exists so the plan and implementation agree.
