@@ -16,22 +16,9 @@ async def driver(tmp_path, monkeypatch):
 @pytest.mark.asyncio
 async def test_execute_action_timeout(driver):
     """Verify that execute_action respects a short timeout."""
-    html_content = """
-    <html>
-      <body>
-        <button id="btn" style="display: none">Hidden Button</button>
-      </body>
-    </html>
-    """
-    await driver.page.set_content(html_content)
-    # Get snapshot while it's there (even if hidden, aria-snapshot might see it if it's not aria-hidden)
-    # Actually, hidden elements might not be in aria-snapshot.
-    # Let's use a button that is visible but we'll try to click it with a 1ms timeout.
 
     html_content = "<html><body><button id='btn'>Click Me</button></body></html>"
     await driver.page.set_content(html_content)
-
-    await driver.get_snapshot()
 
     snapshot = await driver.get_snapshot()
     ref = list(snapshot["mappings"].keys())[0]

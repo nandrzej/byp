@@ -206,7 +206,7 @@ class BrowserDriver:
         """
         Executes an action on an element referenced by @eN.
 
-        Actions use the last captured snapshot for element resolution.
+        NOTE: Actions use the last captured snapshot for element resolution.
         If the DOM has changed since get_snapshot(), the wrong element may be targeted.
         Call get_snapshot() again if the page may have changed.
         """
@@ -307,27 +307,36 @@ class BrowserDriver:
 
         logger.warning(f"DOM stability wait timed out after {timeout}ms")
 
-    async def _solve_pending_captchas(self, max_solve_time: int = 30) -> None:
-        """Detects and solves captchas if integrated."""
+    async def _solve_pending_captchas(
+        self, max_solve_time: int = 30
+    ) -> list[tuple[str, bool]]:
+        """Attempts to solve every CLICK_CAPTCHAS type; records per-type outcomes.
+
+        Returns one (captcha_type, success) entry per CLICK_CAPTCHAS member,
+        including `False` for timeouts, raised exceptions, and a `None` return
+        from the solver. Returned so unit tests can assert on the recording
+        logic without parsing telemetry.jsonl.
+        """
         if not self.captcha_solver or not self.page:
-            return
+            return []
 
         start = time.time()
-        results: list[tuple[CaptchaType, object]] = []
+        outcomes: list[tuple[str, bool]] = []
         for c_type in CLICK_CAPTCHAS:
             try:
                 res = await asyncio.wait_for(
                     self.captcha_solver.solve_captcha(self.page, c_type),
                     timeout=max_solve_time,
                 )
-                if res:
-                    results.append((c_type, res))
+                outcomes.append((c_type.value, bool(res)))
             except asyncio.TimeoutError:
                 logger.debug(
                     f"captcha {c_type.value}: timed out after {max_solve_time}s"
                 )
+                outcomes.append((c_type.value, False))
             except Exception as e:
                 logger.debug(f"captcha {c_type.value}: {e}")
+                outcomes.append((c_type.value, False))
 
         duration = time.time() - start
         self.telemetry.record_event(
@@ -335,10 +344,11 @@ class BrowserDriver:
             {
                 "url": self.page.url,
                 "duration": duration,
-                "outcomes": [(c.value, bool(r)) for c, r in results],
+                "outcomes": outcomes,
                 "max_solve_time": max_solve_time,
             },
         )
+        return outcomes
 
     async def close(self) -> None:
         """Closes the browser and context."""
