@@ -1,6 +1,7 @@
 import pytest
 from byp.engine.driver import BrowserDriver
 
+
 @pytest.mark.asyncio
 async def test_camoufox_active(tmp_path, monkeypatch):
     """NAV-01: Driver successfully launches Camoufox and navigates."""

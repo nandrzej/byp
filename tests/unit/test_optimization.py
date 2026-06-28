@@ -30,7 +30,9 @@ async def test_type_action(session_name):
         assert ref is not None
         await driver.execute_action(ref, "type", value="hello world")
 
-        value = await driver.page.get_by_role("textbox", name="test-input").input_value()
+        value = await driver.page.get_by_role(
+            "textbox", name="test-input"
+        ).input_value()
         assert value == "hello world"
 
 

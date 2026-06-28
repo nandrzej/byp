@@ -3,6 +3,7 @@ import pytest
 from byp.engine.driver import BrowserDriver
 from byp.session.manager import SessionManager
 
+
 def test_proxy_persistence(tmp_path, monkeypatch):
     # Mock session data path to use tmp_path
     session_name = "test-proxy-sess"
@@ -54,8 +55,9 @@ async def test_socks_remote_dns_protection(monkeypatch):
             captured_args.update(kwargs)
 
         async def __aenter__(self):
-            # Return a mock context that has a new_page method
-            from playwright.sync_api import BrowserContext
+            # Return a fake context subclassing the async BrowserContext the
+            # driver's isinstance guard checks against.
+            from playwright.async_api import BrowserContext
 
             class FakeContext(BrowserContext):
                 def __init__(self):
@@ -69,7 +71,7 @@ async def test_socks_remote_dns_protection(monkeypatch):
         async def __aexit__(self, *args):
             pass
 
-    monkeypatch.setattr("byp.engine.driver.Camoufox", FakeCamoufox)
+    monkeypatch.setattr("byp.engine.driver.AsyncCamoufox", FakeCamoufox)
 
     from byp.engine.driver import BrowserDriver
 
