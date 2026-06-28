@@ -1,6 +1,7 @@
+import pytest
+
 from byp.engine.driver import BrowserDriver
 from byp.session.manager import SessionManager
-
 
 def test_proxy_persistence(tmp_path, monkeypatch):
     # Mock session data path to use tmp_path
@@ -39,7 +40,8 @@ def test_proxy_persistence(tmp_path, monkeypatch):
             shutil.rmtree(path)
 
 
-def test_socks_remote_dns_protection(monkeypatch):
+@pytest.mark.asyncio
+async def test_socks_remote_dns_protection(monkeypatch):
     """Verify that SOCKS5 proxies trigger remote DNS protection pref."""
     session_name = "test-socks-dns-logic"
     proxy_url = "socks5://127.0.0.1:9050"
@@ -51,7 +53,7 @@ def test_socks_remote_dns_protection(monkeypatch):
         def __init__(self, **kwargs):
             captured_args.update(kwargs)
 
-        def __enter__(self):
+        async def __aenter__(self):
             # Return a mock context that has a new_page method
             from playwright.sync_api import BrowserContext
 
@@ -59,12 +61,12 @@ def test_socks_remote_dns_protection(monkeypatch):
                 def __init__(self):
                     pass
 
-                def new_page(self):
+                async def new_page(self):
                     return None
 
             return FakeContext()
 
-        def __exit__(self, *args):
+        async def __aexit__(self, *args):
             pass
 
     monkeypatch.setattr("byp.engine.driver.Camoufox", FakeCamoufox)
@@ -74,7 +76,7 @@ def test_socks_remote_dns_protection(monkeypatch):
     driver = BrowserDriver(session_name, proxy_url=proxy_url)
 
     try:
-        driver.launch()
+        await driver.launch()
 
         # Verify remote DNS pref was set
         prefs = captured_args.get("firefox_user_prefs", {})

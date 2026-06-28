@@ -1,40 +1,36 @@
+import pytest
 from byp.engine.driver import BrowserDriver
 
-
-def test_camoufox_active(tmp_path, monkeypatch):
+@pytest.mark.asyncio
+async def test_camoufox_active(tmp_path, monkeypatch):
     """NAV-01: Driver successfully launches Camoufox and navigates."""
     # Mock XDG path to use tmp_path
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
 
-    driver = BrowserDriver(session_name="test-nav")
-    try:
-        driver.launch(headless=True)
-        driver.navigate("https://example.com")
-        assert "Example Domain" in driver.page.title()
+    async with BrowserDriver(session_name="test-nav") as driver:
+        await driver.launch(headless=True)
+        await driver.navigate("https://example.com")
+        assert "Example Domain" in await driver.page.title()
         assert driver.page.url.startswith("https://example.com")
-    finally:
-        driver.close()
 
 
-def test_headless_toggle(tmp_path, monkeypatch):
+@pytest.mark.asyncio
+async def test_headless_toggle(tmp_path, monkeypatch):
     """NAV-02: Support toggling between headless and headful modes."""
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
-    driver = BrowserDriver(session_name="test-headless")
-    driver.launch(headless=True)
-    assert driver.headless is True
-    driver.close()
+    async with BrowserDriver(session_name="test-headless") as driver:
+        await driver.launch(headless=True)
+        assert driver.headless is True
 
 
-def test_ua_consistency(tmp_path, monkeypatch):
+@pytest.mark.asyncio
+async def test_ua_consistency(tmp_path, monkeypatch):
     """NAV-03: User-Agent must be consistent with TLS profile."""
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
-    driver = BrowserDriver(session_name="test-ua")
-    try:
-        driver.launch(headless=True)
-        driver.navigate("https://example.com")
+    async with BrowserDriver(session_name="test-ua") as driver:
+        await driver.launch(headless=True)
+        await driver.navigate("https://example.com")
         # Check manually as well
         from byp.engine.patcher import EnginePatcher
 
-        assert EnginePatcher.check_ua_consistency(driver.page) is True
-    finally:
-        driver.close()
+        assert await EnginePatcher.check_ua_consistency(driver.page) is True
