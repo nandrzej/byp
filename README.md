@@ -1,4 +1,5 @@
 # byp — Browser automation for AI agents
+[![CI](https://github.com/nandrzej/byp/actions/workflows/ci.yml/badge.svg)](https://github.com/nandrzej/byp/actions/workflows/ci.yml)
 
 `byp` is a Python library and CLI that gives AI agents a reliable,
 bot-detection-resistant browser interface. Instead of raw HTML, agents get a
