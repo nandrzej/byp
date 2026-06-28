@@ -1,4 +1,6 @@
-# Run all checks
+# Run all checks: ruff lint+format, mypy, pytest (network tests deselected)
 check:
-    PYTHONPATH=. uv run pytest -p no:anyio
+    uv run ruff check --fix .
+    uv run ruff format --check .
     uv run mypy .
+    PYTHONPATH=src uv run pytest -p no:anyio -m "not network"

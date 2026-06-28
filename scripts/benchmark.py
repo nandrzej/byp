@@ -1,11 +1,14 @@
 import argparse
+import asyncio
 import json
 import statistics
 
 from byp.engine.driver import BrowserDriver
 
 
-def run_benchmark(target_url: str, iterations: int, session_name: str):
+async def run_benchmark(
+    target_url: str, iterations: int, session_name: str
+) -> dict | None:
     print(f"Benchmarking {target_url} ({iterations} iterations)...")
 
     driver = BrowserDriver(session_name=session_name, solve_captchas=True)
@@ -13,9 +16,9 @@ def run_benchmark(target_url: str, iterations: int, session_name: str):
     for i in range(iterations):
         print(f"  Iteration {i + 1}/{iterations}...", end="", flush=True)
         try:
-            driver.launch(headless=True)
-            with driver:
-                driver.navigate(target_url, max_solve_time=60)
+            await driver.launch(headless=True)
+            async with driver:
+                await driver.navigate(target_url, max_solve_time=60)
             print(" Done.")
         except Exception as e:
             print(f" Failed: {e}")
@@ -26,8 +29,8 @@ def run_benchmark(target_url: str, iterations: int, session_name: str):
         print("No telemetry file found.")
         return None
 
-    durations = []
-    outcomes = []
+    durations: list[float] = []
+    outcomes: list[bool] = []
 
     with open(telemetry_file, "r") as f:
         for line in f:
@@ -37,7 +40,9 @@ def run_benchmark(target_url: str, iterations: int, session_name: str):
                 and event["metadata"]["url"] in target_url
             ):
                 durations.append(event["metadata"]["duration"])
-                outcomes.append(event["metadata"]["outcome"])
+                # New schema: outcomes is a list of (captcha_type, success) tuples
+                for _captcha_type, success in event["metadata"]["outcomes"]:
+                    outcomes.append(success)
 
     if not durations:
         print(f"No captcha solve events recorded for {target_url}")
@@ -50,7 +55,7 @@ def run_benchmark(target_url: str, iterations: int, session_name: str):
             "count": 0,
         }
 
-    success_rate = outcomes.count("success") / len(outcomes) if outcomes else 0
+    success_rate = outcomes.count(True) / len(outcomes) if outcomes else 0
     avg_time = statistics.mean(durations)
     p50 = statistics.median(durations)
     p90 = (
@@ -69,7 +74,7 @@ def run_benchmark(target_url: str, iterations: int, session_name: str):
     }
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description="byp Performance Benchmark")
     parser.add_argument(
         "--iterations", type=int, default=5, help="Number of iterations per target"
@@ -84,7 +89,7 @@ def main():
 
     results = []
     for target in targets:
-        res = run_benchmark(target, args.iterations, args.session)
+        res = asyncio.run(run_benchmark(target, args.iterations, args.session))
         if res:
             results.append(res)
 

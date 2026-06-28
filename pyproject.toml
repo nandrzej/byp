@@ -31,3 +31,7 @@ asyncio_mode = "auto"
 markers = [
     "network: tests that require live network access (deselect with -m 'not network')",
 ]
+
+[[tool.mypy.overrides]]
+module = "playwright_captcha.*"
+ignore_missing_imports = true
