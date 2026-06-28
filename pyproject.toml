@@ -19,6 +19,7 @@ dependencies = [
 dev = [
     "mypy>=1.15.0",
     "pytest>=8.3.4",
+    "pytest-asyncio>=0.25.0",
     "ruff>=0.9.6",
     "types-pyyaml>=6.0.12.20260408",
 ]
@@ -26,3 +27,7 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+    "network: tests that require live network access (deselect with -m 'not network')",
+]

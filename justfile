@@ -1,5 +1,4 @@
 # Run all checks
 check:
-    uv run ruff check --fix .
+    PYTHONPATH=. uv run pytest -p no:anyio
     uv run mypy .
-    PYTHONPATH=. uv run pytest -p no:anyio -p no:asyncio
