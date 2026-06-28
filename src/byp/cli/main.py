@@ -1,9 +1,14 @@
-import typer
-import json
+import asyncio
 import base64
-from typing import Optional
+import json
+import sys
 from pathlib import Path
+from typing import Optional
+
+import orjson
+import typer
 from rich.console import Console
+
 from byp import __version__
 
 app = typer.Typer(
@@ -23,11 +28,7 @@ def version_callback(value: bool) -> None:
 @app.callback()
 def main(
     version: Optional[bool] = typer.Option(
-        None,
-        "--version",
-        callback=version_callback,
-        is_eager=True,
-        help="Show version and exit",
+        None, "--version", callback=version_callback, is_eager=True
     ),
 ) -> None:
     pass
@@ -43,8 +44,7 @@ def _get_last_url(session_name: str) -> Optional[str]:
     """Read the last navigated URL from session metadata."""
     from byp.session.manager import SessionManager
 
-    sess = SessionManager(session_name)
-    meta_file = sess.get_path() / "last_url.txt"
+    meta_file = SessionManager(session_name).get_path() / "last_url.txt"
     if meta_file.exists():
         return meta_file.read_text().strip() or None
     return None
@@ -54,8 +54,7 @@ def _save_last_url(session_name: str, url: str) -> None:
     """Persist the last navigated URL to session metadata."""
     from byp.session.manager import SessionManager
 
-    sess = SessionManager(session_name)
-    meta_file = sess.get_path() / "last_url.txt"
+    meta_file = SessionManager(session_name).get_path() / "last_url.txt"
     meta_file.write_text(url)
 
 
@@ -80,22 +79,41 @@ def navigate(
     ),
 ) -> None:
     """Navigate to a URL using the stealth engine."""
+    asyncio.run(
+        _async_navigate(
+            url=url,
+            session=session,
+            headless=headless,
+            proxy=proxy,
+            json_mode=json_mode,
+            solve_captcha=solve_captcha,
+            max_solve_time=max_solve_time,
+        )
+    )
+
+
+async def _async_navigate(
+    url: str,
+    session: str,
+    headless: bool,
+    proxy: Optional[str],
+    json_mode: bool,
+    solve_captcha: bool,
+    max_solve_time: int,
+) -> None:
     from byp.engine.driver import BrowserDriver
 
     try:
-        driver = BrowserDriver(
+        async with BrowserDriver(
             session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
-        )
-        with driver:
-            driver.launch(headless=headless)
-            driver.navigate(url, max_solve_time=max_solve_time)
+        ) as driver:
+            await driver.launch(headless=headless)
+            await driver.navigate(url, max_solve_time=max_solve_time)
             _save_last_url(session, url)
             if driver.page:
-                title = driver.page.title()
+                title = await driver.page.title()
                 final_url = driver.page.url
                 if json_mode:
-                    import sys
-
                     sys.stdout.write(
                         json.dumps(
                             {"status": "success", "url": final_url, "title": title}
@@ -108,7 +126,7 @@ def navigate(
                     console.print(f"Final URL: {final_url}")
             else:
                 if json_mode:
-                    console.print(
+                    sys.stdout.write(
                         json.dumps(
                             {
                                 "status": "error",
@@ -123,8 +141,6 @@ def navigate(
         raise
     except Exception as e:
         if json_mode:
-            import sys
-
             sys.stdout.write(json.dumps({"status": "error", "message": str(e)}) + "\n")
         else:
             console.print(f"[red]Navigation failed: {e}[/red]")
@@ -154,31 +170,45 @@ def snapshot(
     ),
 ) -> None:
     """Capture the accessibility tree of the current page."""
+    asyncio.run(
+        _async_snapshot(
+            session=session,
+            url=url,
+            headless=headless,
+            proxy=proxy,
+            json_mode=json_mode,
+            solve_captcha=solve_captcha,
+            max_solve_time=max_solve_time,
+        )
+    )
+
+
+async def _async_snapshot(
+    session: str,
+    url: Optional[str],
+    headless: bool,
+    proxy: Optional[str],
+    json_mode: bool,
+    solve_captcha: bool,
+    max_solve_time: int,
+) -> None:
     from byp.engine.driver import BrowserDriver
-    import orjson
 
     try:
-        driver = BrowserDriver(
+        async with BrowserDriver(
             session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
-        )
-        with driver:
-            driver.launch(headless=headless)
-            # Re-navigate to last URL if available, or use --url
+        ) as driver:
+            await driver.launch(headless=headless)
             target_url = url or _get_last_url(session)
             if target_url:
-                driver.navigate(target_url, max_solve_time=max_solve_time)
-            result = driver.get_snapshot()
+                await driver.navigate(target_url, max_solve_time=max_solve_time)
+            result = await driver.get_snapshot()
             if json_mode:
-                # Use sys.stdout.write to bypass Rich console markup
-                import sys
-
                 sys.stdout.write(orjson.dumps(result).decode() + "\n")
             else:
                 console.print(orjson.dumps(result, option=orjson.OPT_INDENT_2).decode())
     except Exception as e:
         if json_mode:
-            import sys
-
             sys.stdout.write(json.dumps({"status": "error", "message": str(e)}) + "\n")
         else:
             console.print(f"[red]Error: {e}[/red]")
@@ -217,23 +247,50 @@ def screenshot(
     ),
 ) -> None:
     """Capture a screenshot of the current page."""
+    asyncio.run(
+        _async_screenshot(
+            session=session,
+            url=url,
+            path=path,
+            quality=quality,
+            scale=scale,
+            headless=headless,
+            proxy=proxy,
+            json_mode=json_mode,
+            solve_captcha=solve_captcha,
+            max_solve_time=max_solve_time,
+        )
+    )
+
+
+async def _async_screenshot(
+    session: str,
+    url: Optional[str],
+    path: Optional[Path],
+    quality: Optional[int],
+    scale: str,
+    headless: bool,
+    proxy: Optional[str],
+    json_mode: bool,
+    solve_captcha: bool,
+    max_solve_time: int,
+) -> None:
     from byp.engine.driver import BrowserDriver
 
     try:
-        driver = BrowserDriver(
+        async with BrowserDriver(
             session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
-        )
-        with driver:
-            driver.launch(headless=headless)
+        ) as driver:
+            await driver.launch(headless=headless)
             target_url = url or _get_last_url(session)
             if target_url:
-                driver.navigate(target_url, max_solve_time=max_solve_time)
-            image_bytes = driver.get_screenshot(path=path, quality=quality, scale=scale)
+                await driver.navigate(target_url, max_solve_time=max_solve_time)
+            image_bytes = await driver.get_screenshot(
+                path=path, quality=quality, scale=scale
+            )
 
             if path:
                 if json_mode:
-                    import sys
-
                     sys.stdout.write(
                         json.dumps({"status": "success", "path": str(path)}) + "\n"
                     )
@@ -242,15 +299,11 @@ def screenshot(
             else:
                 b64_data = base64.b64encode(image_bytes).decode()
                 if json_mode:
-                    import sys
-
                     sys.stdout.write(json.dumps({"screenshot": b64_data}) + "\n")
                 else:
                     console.print(b64_data)
     except Exception as e:
         if json_mode:
-            import sys
-
             sys.stdout.write(json.dumps({"status": "error", "message": str(e)}) + "\n")
         else:
             console.print(f"[red]Error: {e}[/red]")
@@ -371,37 +424,58 @@ def _execute_interaction(
     solve_captcha: bool = False,
     max_solve_time: int = 30,
 ) -> None:
+    asyncio.run(
+        _async_execute_interaction(
+            ref=ref,
+            action=action,
+            session=session,
+            json_mode=json_mode,
+            text_arg=text_arg,
+            headless=headless,
+            proxy=proxy,
+            solve_captcha=solve_captcha,
+            max_solve_time=max_solve_time,
+        )
+    )
+
+
+async def _async_execute_interaction(
+    ref: str,
+    action: str,
+    session: str,
+    json_mode: bool,
+    text_arg: Optional[str] = None,
+    headless: bool = True,
+    proxy: Optional[str] = None,
+    solve_captcha: bool = False,
+    max_solve_time: int = 30,
+) -> None:
     from byp.engine.driver import BrowserDriver
 
     try:
-        driver = BrowserDriver(
+        async with BrowserDriver(
             session_name=session, proxy_url=proxy, solve_captchas=solve_captcha
-        )
-        with driver:
-            driver.launch(headless=headless)
+        ) as driver:
+            await driver.launch(headless=headless)
             target_url = _get_last_url(session)
             if target_url:
-                driver.navigate(target_url, max_solve_time=max_solve_time)
+                await driver.navigate(target_url, max_solve_time=max_solve_time)
             if text_arg is not None:
-                driver.execute_action(
+                await driver.execute_action(
                     ref, action, value=text_arg, max_solve_time=max_solve_time
                 )
             else:
-                driver.execute_action(ref, action, max_solve_time=max_solve_time)
+                await driver.execute_action(ref, action, max_solve_time=max_solve_time)
 
             if driver.page:
                 _save_last_url(session, driver.page.url)
 
             if json_mode:
-                import sys
-
                 sys.stdout.write(json.dumps({"status": "success"}) + "\n")
             else:
                 console.print("[green]✓ Action successful[/green]")
     except Exception as e:
         if json_mode:
-            import sys
-
             sys.stdout.write(json.dumps({"status": "error", "message": str(e)}) + "\n")
         else:
             console.print(f"[red]Error: {e}[/red]")
