@@ -1,14 +1,16 @@
 import argparse
 import asyncio
-import json
 import statistics
+from typing import Any
+
+import orjson
 
 from byp.engine.driver import BrowserDriver
 
 
 async def run_benchmark(
     target_url: str, iterations: int, session_name: str
-) -> dict | None:
+) -> dict[str, Any] | None:
     print(f"Benchmarking {target_url} ({iterations} iterations)...")
 
     driver = BrowserDriver(session_name=session_name, solve_captchas=True)
@@ -16,33 +18,31 @@ async def run_benchmark(
     for i in range(iterations):
         print(f"  Iteration {i + 1}/{iterations}...", end="", flush=True)
         try:
-            await driver.launch(headless=True)
             async with driver:
+                await driver.launch(headless=True)
                 await driver.navigate(target_url, max_solve_time=60)
             print(" Done.")
         except Exception as e:
             print(f" Failed: {e}")
 
-    # Parse telemetry
     telemetry_file = driver.session_manager.get_path() / "telemetry.jsonl"
     if not telemetry_file.exists():
         print("No telemetry file found.")
         return None
 
     durations: list[float] = []
-    outcomes: list[bool] = []
+    successes: list[bool] = []
 
-    with open(telemetry_file, "r") as f:
+    with open(telemetry_file, "rb") as f:
         for line in f:
-            event = json.loads(line)
+            event = orjson.loads(line)
             if (
                 event["event_type"] == "captcha_solve"
-                and event["metadata"]["url"] in target_url
+                and target_url in event["metadata"]["url"]
             ):
                 durations.append(event["metadata"]["duration"])
-                # New schema: outcomes is a list of (captcha_type, success) tuples
                 for _captcha_type, success in event["metadata"]["outcomes"]:
-                    outcomes.append(success)
+                    successes.append(success)
 
     if not durations:
         print(f"No captcha solve events recorded for {target_url}")
@@ -55,7 +55,7 @@ async def run_benchmark(
             "count": 0,
         }
 
-    success_rate = outcomes.count(True) / len(outcomes) if outcomes else 0
+    success_rate = sum(successes) / len(successes) if successes else 0.0
     avg_time = statistics.mean(durations)
     p50 = statistics.median(durations)
     p90 = (
@@ -83,8 +83,8 @@ def main() -> None:
     args = parser.parse_args()
 
     targets = [
-        "https://cloudflare.com/5xx-error-landing",  # Triggers CF if blocked, or just a page to test navigation
-        "https://www.google.com/recaptcha/api2/demo",
+        "https://demo.turnstile.workers.dev",  # Cloudflare Turnstile demo
+        "https://example.com",  # Baseline (no captcha)
     ]
 
     results = []
