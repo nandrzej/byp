@@ -22,7 +22,7 @@
 **Engine (Orchestration) Layer:**
 - Purpose: Manages browser lifecycle and high-level actions.
 - Location: `src/byp/engine/`
-- Contains: `BrowserDriver`, `EnginePatcher`.
+- Contains: `BrowserDriver`.
 - Depends on: `camoufox`, `playwright`, `src/byp/session/manager.py`, `src/byp/engine/tree.py`.
 
 **Session/Infrastructure Layer:**

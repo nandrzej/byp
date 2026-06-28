@@ -10,7 +10,6 @@ from playwright.async_api import BrowserContext, Frame, FrameLocator, Page
 from playwright_captcha import CaptchaType, ClickSolver, FrameworkType
 
 from byp.core.telemetry import TelemetryManager
-from byp.engine.patcher import EnginePatcher
 from byp.engine.tree import AriaTreeProcessor
 from byp.session.manager import SessionManager
 from byp.session.proxy import parse_proxy_url
@@ -32,7 +31,6 @@ class BrowserDriver:
         self,
         session_name: str,
         proxy_url: Optional[str] = None,
-        warn_inconsistent: bool = True,
         solve_captchas: bool = False,
     ) -> None:
         self.session_manager = SessionManager(session_name)
@@ -50,8 +48,6 @@ class BrowserDriver:
         self.browser: Optional[AsyncCamoufox] = None
         self.context: Optional[BrowserContext] = None
         self.page: Optional[Page] = None
-        self.headless: bool = True
-        self.warn_inconsistent = warn_inconsistent
 
     async def launch(self, headless: bool = True) -> None:
         """Launches the browser with a persistent context."""
@@ -98,14 +94,6 @@ class BrowserDriver:
         logger.info(f"Navigating to {url}")
         try:
             await self.page.goto(url, wait_until="domcontentloaded", timeout=30000)
-
-            if self.warn_inconsistent:
-                ok = await EnginePatcher.check_ua_consistency(self.page)
-                if not ok:
-                    logger.warning(
-                        "User-Agent consistency check failed after navigation"
-                    )
-
             await self._solve_pending_captchas(max_solve_time=max_solve_time)
         except Exception as e:
             logger.error(f"Navigation failed: {e}")

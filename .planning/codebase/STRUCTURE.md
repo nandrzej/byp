@@ -13,7 +13,6 @@ byp/
 │   │   └── telemetry.py # Performance and event tracking
 │   ├── engine/     # Browser automation logic
 │   │   ├── driver.py    # Main BrowserDriver orchestration
-│   │   ├── patcher.py   # Stealth consistency checks
 │   │   └── tree.py      # Accessibility tree mapping (@eN)
 │   └── session/    # Persistence and configuration
 │       ├── manager.py   # XDG path and config management

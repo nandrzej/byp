@@ -21,7 +21,7 @@ Most browser automation libraries are built for humans writing test scripts.
 - **Persistent named sessions** — agents can resume browser state across calls
   without re-authenticating or losing cookies
 - **Anti-bot evasion** — built on [Camoufox](https://github.com/daijro/camoufox),
-  a Firefox fork with built-in fingerprint randomisation and UA consistency checks
+  a Firefox fork with built-in fingerprint randomisation.
 - **Proxy support** — HTTP, SOCKS5, and SOCKS5h (remote DNS) with per-session
   persistence and DNS leak protection
 
@@ -109,7 +109,6 @@ CLI (byp/cli/main.py)
 BrowserDriver (byp/engine/driver.py)
   ├── Camoufox (Firefox + anti-fingerprinting)
   ├── SessionManager — persistent XDG-compliant user data dirs
-  ├── EnginePatcher — UA consistency checks
   └── AriaTreeProcessor — ARIA snapshot → structured JSON
 ```
 

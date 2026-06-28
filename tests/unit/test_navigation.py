@@ -22,16 +22,3 @@ async def test_headless_toggle(tmp_path, monkeypatch):
     async with BrowserDriver(session_name="test-headless") as driver:
         await driver.launch(headless=True)
         assert driver.headless is True
-
-
-@pytest.mark.asyncio
-async def test_ua_consistency(tmp_path, monkeypatch):
-    """NAV-03: User-Agent must be consistent with TLS profile."""
-    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
-    async with BrowserDriver(session_name="test-ua") as driver:
-        await driver.launch(headless=True)
-        await driver.navigate("https://example.com")
-        # Check manually as well
-        from byp.engine.patcher import EnginePatcher
-
-        assert await EnginePatcher.check_ua_consistency(driver.page) is True

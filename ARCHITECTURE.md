@@ -24,7 +24,6 @@ Following the XDG Base Directory Specification via `platformdirs`:
 
 ### Engine Hardening (Camoufox)
 - **Engine Patching:** Uses Camoufox's kernel-level stealth patches.
-- **UA Consistency:** Verifies that `navigator.userAgent` remains consistent between engine patches and browser headers.
 - **DNS Leak Protection:** Enforces `network.proxy.socks_remote_dns` for SOCKS5 proxies to ensure DNS queries do not bypass the proxy.
 
 ### Human-like Interaction

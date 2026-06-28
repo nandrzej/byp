@@ -12,7 +12,7 @@
 ### Project Structure
 
 - `src/byp/cli/`: Entry point and command-line interface logic.
-- `src/byp/engine/`: Core browser orchestration, including `BrowserDriver`, `EnginePatcher`, and `AriaTreeProcessor`.
+- `src/byp/engine/`: Core browser orchestration, including `BrowserDriver` and `AriaTreeProcessor`.
 - `src/byp/session/`: Persistence management and proxy configuration.
 - `src/byp/core/`: Shared utilities like telemetry.
 
@@ -94,7 +94,6 @@ class BrowserDriver:
         self,
         session_name: str,
         proxy_url: Optional[str] = None,
-        warn_inconsistent: bool = True,
         solve_captchas: bool = False,
     ):
         self.session_manager = SessionManager(session_name)
@@ -113,7 +112,6 @@ class BrowserDriver:
         self.context: Optional[BrowserContext] = None
         self.page: Optional[Page] = None
         self.headless: bool = True
-        self.warn_inconsistent = warn_inconsistent
 
     def launch(self, headless: bool = True) -> None:
         """Launches the browser with a persistent context."""
@@ -168,12 +166,6 @@ class BrowserDriver:
         try:
             self.page.goto(url, wait_until="domcontentloaded", timeout=30000)
 
-            # UA Consistency check
-            if self.warn_inconsistent:
-                if not EnginePatcher.check_ua_consistency(self.page):
-                    logger.warning(
-                        "User-Agent consistency check failed after navigation"
-                    )
 
             self._solve_pending_captchas(max_solve_time=max_solve_time)
         except Exception as e:
@@ -700,46 +692,3 @@ def _execute_interaction(
         raise typer.Exit(code=1)
 ```
 
-### Stealth Verification: `EnginePatcher`
-
-`EnginePatcher` provides a simple consistency check for the User-Agent. It verifies that the User-Agent string accessible via JavaScript (`navigator.userAgent`) is not empty and doesn't contain the word "Headless", which is a common tell for automated browsers.
-
-```bash
-cat src/byp/engine/patcher.py
-```
-
-```output
-import logging
-from playwright.sync_api import Page
-
-logger = logging.getLogger(__name__)
-
-
-class EnginePatcher:
-    """Verifies browser state and consistency."""
-
-    @staticmethod
-    def check_ua_consistency(page: Page) -> bool:
-        """
-        Compares navigator.userAgent with engine metadata.
-        In Camoufox, these should be consistent by default.
-        """
-        try:
-            # Get User-Agent from JavaScript
-            js_ua = page.evaluate("navigator.userAgent")
-
-            # Get User-Agent from network headers (if possible, but evaluate is the standard check)
-            # Camoufox patches ensure these match.
-            logger.debug(f"Current User-Agent: {js_ua}")
-
-            # Basic consistency check: ensures UA is not empty and doesn't contain "Headless"
-            # (unless explicitly allowed, but Camoufox should hide this)
-            if not js_ua or "Headless" in js_ua:
-                logger.warning("Inconsistent or suspicious User-Agent detected")
-                return False
-
-            return True
-        except Exception as e:
-            logger.error(f"Consistency check failed: {e}")
-            return False
-```
